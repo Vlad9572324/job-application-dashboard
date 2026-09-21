@@ -51,6 +51,7 @@ Thumbs.db
 # Local tooling
 /package/
 /tabler-core-*.tgz
+/dashboard-preview.png
 .venv/
 .openclaw/
 AGENTS.md
