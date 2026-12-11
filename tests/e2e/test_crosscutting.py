@@ -159,50 +159,23 @@ def test_i18n_choice_persisted_across_reload(ui):
 # ───────────────────────────── тема ─────────────────────────────
 
 
-def test_dark_theme_css_variables_applied(ui):
-    """Только тёмная тема: :root --bg из тёмного набора, фактический фон body
-    тёмный (сплошной цвет или градиент поверх transparent), текст светлый,
-    переключателя темы в DOM нет."""
+def test_tabler_theme_switch_changes_palette_and_persists(ui):
     _prime_state(ui)
+    ui.page.emulate_media(color_scheme="light")
     ui.open()
 
-    bg_var = ui.page.evaluate(
-        "getComputedStyle(document.documentElement).getPropertyValue('--bg').trim()"
-    )
-    # style.css даёт #0d1117; theme-autoclicker.css (грузится позже) — #08090d
-    assert bg_var.lower() in {"#0d1117", "#08090d"}, f"--bg={bg_var!r} не тёмный"
+    html = ui.page.locator("html")
+    button = ui.page.locator("#theme-btn")
+    expect(html).to_have_attribute("data-bs-theme", "light")
+    light = ui.page.evaluate("getComputedStyle(document.body).backgroundColor")
+    button.click()
+    expect(html).to_have_attribute("data-bs-theme", "dark")
+    expect(button).to_have_attribute("aria-pressed", "true")
+    dark = ui.page.evaluate("getComputedStyle(document.body).backgroundColor")
+    assert dark != light
 
-    body_bg_color = ui.page.evaluate(
-        "getComputedStyle(document.body).backgroundColor"
-    )
-    body_bg_image = ui.page.evaluate(
-        "getComputedStyle(document.body).backgroundImage"
-    )
-
-    def _rgb(s):
-        m = re.match(r"rgba?\((\d+),\s*(\d+),\s*(\d+)", s)
-        return tuple(int(x) for x in m.groups()) if m else None
-
-    rgb = _rgb(body_bg_color)
-    if rgb is not None and rgb != (0, 0, 0):
-        # сплошной фон — должен быть тёмным
-        assert max(rgb) < 60, f"body background-color {body_bg_color!r} не тёмный"
-    else:
-        # transparent/чёрный color → фон рисуется градиентом (theme-autoclicker)
-        assert body_bg_image != "none", (
-            f"body не тёмный: color={body_bg_color!r}, image={body_bg_image!r}"
-        )
-
-    # текст светлый на тёмном — var(--text) применён к body
-    text_rgb = _rgb(
-        ui.page.evaluate("getComputedStyle(document.body).color")
-    )
-    assert text_rgb and min(text_rgb) > 150, f"body color {text_rgb} не светлый"
-
-    # переключателя темы не существует
-    assert ui.page.locator(
-        "#theme-btn, [data-theme-toggle], .theme-switch, #theme-toggle"
-    ).count() == 0
+    ui.page.reload()
+    expect(html).to_have_attribute("data-bs-theme", "dark")
 
 
 # ─────────────────────────── responsive ───────────────────────────

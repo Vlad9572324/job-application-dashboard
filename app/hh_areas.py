@@ -3,7 +3,7 @@
 import threading
 import time
 
-import requests
+from app.hh_http import PinnedEgressSession
 
 
 _URL = "https://api.hh.ru/areas"
@@ -27,9 +27,10 @@ def area_directory():
     with _LOCK:
         if _CACHE["countries"] and _CACHE["expires"] > now:
             return _CACHE["countries"], _CACHE["country_by_area"]
-        response = requests.get(_URL, headers={"User-Agent": "hh-clicker"}, timeout=15)
-        response.raise_for_status()
-        roots = response.json()
+        with PinnedEgressSession() as session:
+            response = session.get(_URL, headers={"User-Agent": "hh-clicker"}, timeout=15)
+            response.raise_for_status()
+            roots = response.json()
         if not isinstance(roots, list):
             raise ValueError("HH areas response is not a list")
         countries, mapping = [], {}

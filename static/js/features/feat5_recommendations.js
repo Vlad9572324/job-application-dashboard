@@ -82,8 +82,9 @@
   function buildTab() {
     var tabs = document.getElementById('tabs');
     if (!tabs || tabs.querySelector('.tab[data-tab="' + TAB_ID + '"]')) return;
-    var tab = document.createElement('div');
-    tab.className = 'tab';
+    var tab = document.createElement('button');
+    tab.className = 'tab nav-link';
+    tab.type = 'button';
     tab.setAttribute('data-tab', TAB_ID);
     tab.textContent = '🎯 Рекомендации HH';
     var settingsTab = tabs.querySelector('.tab[data-tab="settings"]');
@@ -107,8 +108,8 @@
           'Можно отправить отклики на все одной кнопкой (вакансии с опросом пропускаются).</div>' +
         '<div class="feat5-controls">' +
           '<select id="feat5-account" class="feat5-select"></select>' +
-          '<button id="feat5-refresh" class="feat5-btn" type="button">↻ Загрузить</button>' +
-          '<button id="feat5-autoapply" class="feat5-btn feat5-btn-primary" type="button" disabled>🚀 auto-apply на все</button>' +
+          '<button id="feat5-refresh" class="feat5-btn btn btn-sm btn-outline-secondary" type="button">↻ Загрузить</button>' +
+          '<button id="feat5-autoapply" class="feat5-btn feat5-btn-primary btn btn-sm btn-primary" type="button" disabled>🚀 auto-apply на все</button>' +
           '<span id="feat5-progress" class="feat5-progress"></span>' +
         '</div>' +
         '<div id="feat5-status" class="feat5-status"></div>' +

@@ -8,9 +8,8 @@ import urllib.parse
 from bs4 import BeautifulSoup
 
 from app.logging_utils import log_debug
-from app.config import CONFIG
-from app.user_agent import webview_user_agent
 from app.config import CONFIG, hh_base
+from app.user_agent import webview_user_agent
 
 
 def fetch_hh_vacancies(acc: dict, text: str, area_id=113, per_page: int = 20,
@@ -65,6 +64,9 @@ def fetch_hh_vacancies(acc: dict, text: str, area_id=113, per_page: int = 20,
             f"COLLECT_PAGE parsed [{label}] mode=web-fallback "
             f"page={current + 1} vacancies={len(ids)} url={page_url}"
         )
+        strategy = parse_apply_strategy_meta(response.text) if (
+            CONFIG.local_country_only or CONFIG.relocation_country_only
+        ) else {}
         for vid in ids:
             meta = parsed["meta"].get(vid, {})
             out.append({
@@ -72,7 +74,12 @@ def fetch_hh_vacancies(acc: dict, text: str, area_id=113, per_page: int = 20,
                 "name": meta.get("title", ""),
                 "employer": {"id": meta.get("employer_id", ""),
                              "name": meta.get("company", "")},
-                "area": {},
+                "area": {
+                    "id": strategy.get(vid, {}).get("area_id"),
+                    "name": meta.get("location", ""),
+                },
+                "work_schedules": sorted(parsed["schedules"].get(vid, ())),
+                "card_text": meta.get("card_text", ""),
                 "salary": parsed["salaries"].get(vid),
                 "url": f"https://hh.ru/vacancy/{vid}",
                 "alternate_url": f"https://hh.ru/vacancy/{vid}",
@@ -268,7 +275,7 @@ def parse_work_schedules(html: str, ids: set) -> dict:
     Возвращает {vacancy_id: set_of_schedule_ids} (e.g. {"remote", "flexible"}).
     """
     result = {vid: set() for vid in ids}
-    if not ids or not (CONFIG.allowed_schedules or CONFIG.remote_it_only):
+    if not ids or not (CONFIG.allowed_schedules or CONFIG.remote_it_only or CONFIG.relocation_country_only):
         return result
     all_schedules = parse_search_page(html)["schedules"]
     for vid in ids:

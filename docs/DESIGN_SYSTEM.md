@@ -9,14 +9,15 @@ Tabler уже основан на нём и предоставляет его к
 | Файл | Ответственность |
 |---|---|
 | `static/vendor/tabler/tabler.min.css` / `.js` | Вендорские assets Tabler. Не редактировать вручную. |
-| `static/css/tabler-adapter.css` | Единственный базовый stylesheet панели: layout, токены, совместимость классов бота и dark mode. |
+| `static/css/tabler-adapter.css` | Базовый stylesheet Tabler для панели: layout, токены, совместимость классов бота и dark mode. |
 | `static/js/tabler-upgrade.js` | Постепенно назначает Tabler-классы static и динамически добавленным DOM-элементам. |
 | `static/index.html` | Семантический каркас и подключение assets. |
 | `static/js/app.js` | Данные, события и HTML динамических карточек. Новый HTML должен сразу иметь Tabler-классы, а не полагаться только на adapter. |
 | `static/css/features/*.css` | Изолированный стиль конкретной фичи; только токены и scoped-селекторы фичи. |
 
-`static/css/style.css` и `static/css/theme-autoclicker.css` являются legacy-файлами
-и **не подключаются**. Не возвращайте их в `index.html`.
+`static/css/style.css` загружается перед Tabler и сохраняет раскладку экранов,
+которые ещё используют старые классы, включая диалоги и историю капч.
+Новые компоненты используют Tabler. `static/css/theme-autoclicker.css` не подключается.
 
 ## Обязательные компоненты
 

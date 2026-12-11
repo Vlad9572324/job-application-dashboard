@@ -21,14 +21,14 @@
 
 /* web → синяя рамка */
 .feat7-mode-badge.feat7-mode-web {
-  color: var(--blue);
-  border-color: var(--blue);
+  color: var(--dim);
+  border-color: var(--dim);
 }
 
 /* mobile → зелёная рамка */
 .feat7-mode-badge.feat7-mode-mobile {
-  color: var(--green);
-  border-color: var(--green);
+  color: var(--dim);
+  border-color: var(--dim);
 }
 
 /* auto → приглушённо (effective mode раскрывается в title) */

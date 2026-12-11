@@ -19,6 +19,8 @@ def scope_metadata(item):
     area = item.get('area')
     address = item.get('address')
     return {key: item.get(key) for key in ('professional_roles', 'work_format', 'schedule')} | {
+        'work_schedules': item.get('work_schedules') or [],
+        'card_text': item.get('card_text') or '',
         'area_id': str(area.get('id') or '') if isinstance(area, dict) else '',
         'location': area.get('name', '') if isinstance(area, dict) else str(area or ''),
         'address': address.get('raw', '') if isinstance(address, dict) else str(address or ''),
@@ -60,11 +62,13 @@ def vacancy_scope_rejection(meta, *, remote_it_only=False, local_country_only=Fa
                             relocation_country_ids=()):
     """Return None when a candidate satisfies at least one enabled scope."""
     meta = meta if isinstance(meta, dict) else {}
+    if not (local_country_only or relocation_country_only):
+        return remote_it_rejection(meta) if remote_it_only else None
     country_id = str(meta.get('country_id') or '')
     if remote_it_only and remote_it_rejection(meta) is None:
         return None
     if local_country_only and local_country_id and country_id == str(local_country_id):
         return None
-    if relocation_country_only and not is_remote_vacancy(meta) and country_id in {str(x) for x in relocation_country_ids}:
+    if relocation_country_only and country_id and not is_remote_vacancy(meta) and country_id in {str(x) for x in relocation_country_ids}:
         return None
     return 'vacancy_outside_scope'

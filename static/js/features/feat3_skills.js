@@ -56,7 +56,7 @@
   function renderError(box, idx, msg) {
     box.innerHTML =
       '<div class="feat3-line feat3-error">❌ ' + escFn(msg) + '</div>' +
-      '<div class="feat3-line"><button type="button" class="feat3-btn" data-feat3-retry="' + idx +
+      '<div class="feat3-line"><button type="button" class="feat3-btn btn btn-sm btn-outline-secondary" data-feat3-retry="' + idx +
       '">🔄 Попробовать ещё раз</button></div>';
   }
 
@@ -87,7 +87,7 @@
     wrap.className = 'feat3-skills';
     wrap.id = sectionId(idx);
     wrap.innerHTML =
-      '<button type="button" class="feat3-btn feat3-open-btn" data-feat3-open="' + idx +
+      '<button type="button" class="feat3-btn feat3-open-btn btn btn-sm btn-outline-secondary" data-feat3-open="' + idx +
       '">🧠 Skills: что советует HH</button>' +
       '<div class="feat3-result" data-feat3-box="' + idx + '" style="display:none"></div>';
     card.appendChild(wrap);

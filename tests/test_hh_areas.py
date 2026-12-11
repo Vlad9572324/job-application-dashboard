@@ -13,7 +13,7 @@ def test_area_directory_maps_nested_areas_to_country(monkeypatch):
         def json(self):
             return payload
 
-    monkeypatch.setattr(hh_areas.requests, "get", lambda *args, **kwargs: Response())
+    monkeypatch.setattr(hh_areas.PinnedEgressSession, "get", lambda *args, **kwargs: Response())
     monkeypatch.setattr(hh_areas, "_CACHE", {"expires": 0.0, "countries": [], "country_by_area": {}})
 
     countries, mapping = hh_areas.area_directory()
