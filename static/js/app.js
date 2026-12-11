@@ -708,7 +708,7 @@ function ltRenderTemplates(templates) {
     row.className = 'q-template-row';
     row.dataset.idx = i;
     row.innerHTML =
-      `<button class="q-del" onclick="ltDelTemplate(${i})">✕</button>` +
+      `<button type="button" class="q-del btn btn-sm btn-outline-danger" onclick="ltDelTemplate(${i})">✕</button>` +
       `<div style="flex:1">` +
         `<input class="q-keywords-input" placeholder="Название шаблона (напр: IT, Аналитик)" value="${esc(t.name||'')}">` +
         `<textarea class="q-answer-input" rows="3" placeholder="Текст письма...">${esc(t.text||'')}</textarea>` +
@@ -725,7 +725,7 @@ function ltAddTemplate() {
   row.className = 'q-template-row';
   row.dataset.idx = i;
   row.innerHTML =
-    `<button class="q-del" onclick="ltDelTemplate(${i})">✕</button>` +
+    `<button type="button" class="q-del btn btn-sm btn-outline-danger" onclick="ltDelTemplate(${i})">✕</button>` +
     `<div style="flex:1">` +
       `<input class="q-keywords-input" placeholder="Название шаблона">` +
       `<textarea class="q-answer-input" rows="3" placeholder="Текст письма..."></textarea>` +
@@ -783,7 +783,7 @@ function llmProfileAdd(profile) {
       <label style="display:flex;align-items:center;gap:4px;font-size:11px;cursor:pointer;white-space:nowrap">
         <input type="checkbox" class="lp-enabled" ${p.enabled !== false ? 'checked' : ''} style="accent-color:var(--cyan)" onchange="llmProfileAutoSave()"> Вкл
       </label>
-      <button class="btn-sm" style="color:var(--red);border-color:var(--red);padding:1px 8px" onclick="this.closest('.llm-profile-row').remove();llmProfileReindex();llmProfileAutoSave()">✕</button>
+      <button type="button" class="btn-sm btn btn-outline-danger"  onclick="this.closest('.llm-profile-row').remove();llmProfileReindex();llmProfileAutoSave()">✕</button>
     </div>
     <div class="llm-profile-fields">
       <div>
@@ -804,7 +804,7 @@ function llmProfileAdd(profile) {
         <input class="apply-input lp-url" style="font-size:11px" placeholder="https://api.openai.com/v1" value="${esc(p.base_url||'')}" oninput="llmProfileAutoSave()">
       </div>
       <div style="display:flex;flex-direction:column;gap:3px;padding-top:14px">
-        <button class="btn-sm" onclick="llmProfileDetect(this.closest('.llm-profile-row'))" title="Определить провайдера и загрузить модели">🔍 Определить</button>
+        <button type="button" class="btn-sm btn btn-outline-secondary" onclick="llmProfileDetect(this.closest('.llm-profile-row'))" title="Определить провайдера и загрузить модели">🔍 Определить</button>
         <span class="lp-status" style="font-size:10px;color:var(--dim)"></span>
       </div>
     </div>
@@ -1022,14 +1022,13 @@ async function llmGlobalToggle(btn) {
 function _llmUpdateToggleBtn(enabled) {
   const btn = document.getElementById('llm-global-toggle-btn');
   if (!btn) return;
+  btn.setAttribute('aria-pressed', String(!!enabled));
   if (enabled) {
     btn.textContent = '▶️ ВКЛ';
-    btn.style.color = 'var(--green)';
-    btn.style.borderColor = 'var(--green)';
+    btn.classList.add('active');
   } else {
     btn.textContent = '⏸ ВЫКЛ';
-    btn.style.color = 'var(--dim)';
-    btn.style.borderColor = 'var(--dim)';
+    btn.classList.remove('active');
   }
 }
 
@@ -1336,7 +1335,7 @@ function _syncTitleKwTags(containerId, kws, key, color) {
   arr.forEach((kw, idx) => {
     const tag = document.createElement('span');
     tag.style.cssText = `display:inline-flex;align-items:center;gap:4px;background:rgba(255,255,255,0.05);border:1px solid ${color};color:${color};padding:2px 6px;border-radius:10px;font-size:11px;font-family:monospace`;
-    tag.innerHTML = `<span></span><button type="button" title="Удалить" style="background:transparent;border:none;color:${color};cursor:pointer;font-size:13px;line-height:1;padding:0">×</button>`;
+    tag.innerHTML = `<span></span><button class="btn btn-sm btn-outline-secondary" type="button" title="Удалить" >×</button>`;
     tag.querySelector('span').textContent = kw;
     tag.querySelector('button').onclick = () => {
       const next = (_titleKwState[key] || []).filter((_, i) => i !== idx);
@@ -1522,7 +1521,7 @@ function _accDiagBadgeApply(idx, data) {
   el.style.display = 'block';
   const status = data.status || '?';
   const statusLbl = data.status_label || status;
-  el.innerHTML = `⚠️ Диагностика: ${flags.length} проблем${flags.length>1?'ы':'а'} · статус: ${esc(statusLbl)} · 👁 раскрыть`;
+  el.innerHTML = `<button type="button" class="btn btn-sm btn-outline-warning" onclick="accDiagnostics(${idx},this.parentElement)">⚠️ Диагностика: ${flags.length} проблем${flags.length>1?'ы':'а'} · статус: ${esc(statusLbl)} · 👁 раскрыть</button>`;
   el.dataset.expanded = '0';
 }
 
@@ -1562,12 +1561,12 @@ async function accDiagnostics(idx, btn) {
       <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
         <span>Сменить статус:</span>
         <select id="acc-jobstatus-${idx}" class="apply-input" style="font-size:11px;padding:2px 6px">${statusOptions}</select>
-        <button type="button" class="btn-sm" onclick="event.stopPropagation();accSetJobStatus(${idx},this)" style="font-size:11px;padding:2px 6px">💾</button>
+        <button type="button" class="btn-sm btn btn-outline-secondary" onclick="event.stopPropagation();accSetJobStatus(${idx},this)" >💾</button>
       </div>
       <div>${flagsHtml}</div>
       ${statsHtml ? `<div>${statsHtml}</div>` : ''}
       ${extraStats}
-      <div style="text-align:right;font-size:10px"><span style="color:var(--dim);cursor:pointer" onclick="event.stopPropagation();_accDiagBadgeApply(${idx}, _AccDiagCache[${idx}]?.data)">▲ свернуть</span></div>
+      <div style="text-align:right;font-size:10px"><button class="btn btn-sm btn-outline-secondary" type="button" onclick="_accDiagBadgeApply(${idx}, _AccDiagCache[${idx}]?.data)">▲ свернуть</button></div>
     </div>`;
 }
 
@@ -2246,7 +2245,7 @@ async function llmQuarantineLoad() {
     const data = await response.json();
     if (!data.ok) throw new Error('storage unavailable');
     el.innerHTML = data.items.length ? '<b>Чаты, требующие проверки</b>' + data.items.map(item =>
-      `<div style="margin-top:8px">${esc(item.account)} · ${esc(item.recorded_at || '')}<br>${esc(item.reason)} · <a href="https://hh.ru/chat/${encodeURIComponent(item.chat_id)}" target="_blank" rel="noopener noreferrer">Проверить в HH ↗</a>${item.can_review ? ` <button class="btn-sm" onclick="${esc(`llmQuarantineReview(${JSON.stringify(item)})`)}">Проверил — разрешить новые ответы</button>` : '<br>Старая запись без ID входящего сообщения: безопасное снятие через интерфейс недоступно.'}</div>`
+      `<div style="margin-top:8px">${esc(item.account)} · ${esc(item.recorded_at || '')}<br>${esc(item.reason)} · <a href="https://hh.ru/chat/${encodeURIComponent(item.chat_id)}" target="_blank" rel="noopener noreferrer">Проверить в HH ↗</a>${item.can_review ? ` <button type="button" class="btn-sm btn btn-outline-secondary" onclick="${esc(`llmQuarantineReview(${JSON.stringify(item)})`)}">Проверил — разрешить новые ответы</button>` : '<br>Старая запись без ID входящего сообщения: безопасное снятие через интерфейс недоступно.'}</div>`
     ).join('') + '<div style="margin-top:8px">Другие чаты и отклики работают. Автоматическая повторная отправка в эти чаты запрещена.</div>' : 'Нет изолированных чатов.';
   } catch(e) {
     el.textContent = 'Не удалось загрузить блокировки чатов. Обновите страницу; это не означает, что блокировок нет.';
@@ -2493,7 +2492,8 @@ function _llmUpdateAccToggles(snap) {
     if (!btn) {
       btn = document.createElement('button');
       btn.id = `llm-acc-btn-${acc.idx}`;
-      btn.style.cssText = 'padding:4px 10px;border-radius:4px;border:1px solid;cursor:pointer;font-size:11px;background:transparent;transition:color .15s,border-color .15s';
+      btn.className = 'btn btn-sm btn-outline-secondary';
+      btn.type = 'button';
       btn.setAttribute('data-idx', acc.idx);
       btn.onclick = function() { llmToggleAccount(acc.idx, this); };
       container.appendChild(btn);
@@ -2501,8 +2501,9 @@ function _llmUpdateAccToggles(snap) {
     // Update label and color
     const on = acc.llm_enabled !== false;
     btn.textContent = `🤖 ${acc.name || acc.short || ''}`;
-    btn.style.color = on ? colorVar(acc.color || 'green') : 'var(--dim)';
-    btn.style.borderColor = on ? colorVar(acc.color || 'green') : 'var(--dim)';
+    btn.style.setProperty('--tblr-btn-color', colorVar(acc.color || 'green'));
+    btn.setAttribute('aria-pressed', String(on));
+    btn.style.setProperty('--tblr-btn-border-color', colorVar(acc.color || 'green'));
     btn.style.opacity = on ? '1' : '0.5';
     btn.title = on ? 'LLM вкл — нажми чтобы выключить' : 'LLM выкл — нажми чтобы включить';
   });
@@ -2704,11 +2705,11 @@ function _llmRenderHrLinks(rows) {
       // возвращает 404 (deprecated).
       const chatUrl = `https://hh.ru/chat/${encodeURIComponent(l.neg_id)}`;
       const btn = done
-        ? `<button onclick="${doneHandler}"
-                    style="background:transparent;border:1px solid var(--green);color:var(--green);border-radius:3px;padding:2px 10px;cursor:pointer;font-size:10px;flex-shrink:0"
+        ? `<button type="button" class="btn btn-sm btn-outline-secondary" onclick="${doneHandler}"
+                    style="flex-shrink:0"
                     title="Снять отметку — вернуть в список активных">✓ Пройдено</button>`
-        : `<button onclick="${doneHandler}"
-                    style="background:transparent;border:1px solid var(--dim);color:var(--dim);border-radius:3px;padding:2px 10px;cursor:pointer;font-size:10px;flex-shrink:0"
+        : `<button type="button" class="btn btn-sm btn-outline-secondary" onclick="${doneHandler}"
+                    style="flex-shrink:0"
                     title="Отметить что заполнил/прошёл — уберётся из активных">☐ Пройти</button>`;
       return `
         <div style="${rowStyle}"
@@ -3117,7 +3118,7 @@ function buildPoolRow(item, rowIdx) {
       <input type="number" class="apply-input url-pages-input" min="1" max="200"
         style="font-size:10px;padding:2px 4px;width:54px;text-align:center"
         placeholder="стр." title="Глубина поиска (страниц)" value="${esc(String(pages))}">
-      <button class="btn-sm" style="padding:2px 7px;color:var(--red);border-color:var(--red)"
+      <button type="button" class="btn-sm btn btn-outline-danger"
         onclick="urlPoolRemoveRow(${rowIdx})">✕</button>
     </div>
   </div>`;
@@ -3323,7 +3324,7 @@ async function suggestUrls(btn) {
           <td>${esc(s.term)}</td>
           <td style="text-align:right">${(s.vacancies || 0).toLocaleString('ru')}</td>
           <td style="text-align:right;color:${ratioColor}">${ratioIcon} ${ratioStr}</td>
-          <td><button class="btn-sm" onclick="suggestAddToPool('${esc(s.url)}',this)">➕</button></td>
+          <td><button type="button" class="btn-sm btn btn-outline-secondary" onclick="suggestAddToPool('${esc(s.url)}',this)">➕</button></td>
         </tr>`;
       }).join('')}</tbody>
     </table>`;
@@ -3518,9 +3519,9 @@ function buildSessList(snap) {
           (acc.cookies_expired ? `<span style="font-size:10px;color:var(--red);margin-left:6px">⚠️ куки</span>` : `<span style="font-size:10px;color:var(--green);margin-left:6px">🍪 ок</span>`) +
         `</div>` +
         `<div style="display:flex;gap:6px">` +
-          (!acc.bot_active ? `<button class="btn-sm" style="color:var(--green);border-color:var(--green)" onclick="sessActivate(${acc.idx},this)">▶ Запустить</button>` : '') +
-          `<button class="btn-sm" onclick="sessEditToggle(${acc.idx})">✏️ Изменить</button>` +
-          `<button class="btn-sm" style="color:var(--red);border-color:var(--red)" onclick="sessionRemove(${acc.idx})">🗑️</button>` +
+          (!acc.bot_active ? `<button type="button" class="btn-sm btn btn-outline-secondary"  onclick="sessActivate(${acc.idx},this)">▶ Запустить</button>` : '') +
+          `<button type="button" class="btn-sm btn btn-outline-secondary" onclick="sessEditToggle(${acc.idx})">✏️ Изменить</button>` +
+          `<button type="button" class="btn-sm btn btn-outline-danger"  onclick="sessionRemove(${acc.idx})">🗑️</button>` +
         `</div>` +
       `</div>` +
       `<div style="font-size:11px;color:var(--dim)">` +
@@ -3544,12 +3545,12 @@ function buildSessList(snap) {
           `<textarea id="sess-edit-cookies-${acc.idx}" class="apply-input" rows="3" style="font-size:11px;margin-bottom:6px" ` +
             `placeholder="curl 'https://hh.ru/...' -b 'hhtoken=...' ...&#10;— или: hhtoken=xxx; _xsrf=yyy; ..."></textarea>` +
           `<div style="display:flex;gap:8px;align-items:center">` +
-            `<button class="btn-sm" onclick="updateCookiesFromTextarea(${acc.idx}, 'sess-edit-cookies-${acc.idx}', 'sess-edit-cookie-st-${acc.idx}')">🔑 Обновить куки</button>` +
+            `<button type="button" class="btn-sm btn btn-outline-secondary" onclick="updateCookiesFromTextarea(${acc.idx}, 'sess-edit-cookies-${acc.idx}', 'sess-edit-cookie-st-${acc.idx}')">🔑 Обновить куки</button>` +
             `<span id="sess-edit-cookie-st-${acc.idx}" style="font-size:11px;color:var(--dim)"></span>` +
           `</div>` +
         `</div>` +
         `<div style="display:flex;gap:8px;align-items:center">` +
-          `<button class="btn-sm" onclick="sessProfileSave(${acc.idx},this)">💾 Сохранить</button>` +
+          `<button type="button" class="btn-sm btn btn-outline-secondary" onclick="sessProfileSave(${acc.idx},this)">💾 Сохранить</button>` +
           `<span id="sess-edit-st-${acc.idx}" style="font-size:11px;color:var(--dim)"></span>` +
         `</div>` +
       `</div>`;
@@ -3675,7 +3676,7 @@ function buildAccCookiesList(snap) {
       `<textarea id="ck-ta-${acc.idx}" class="apply-input" rows="2" style="font-size:11px;margin-bottom:6px" ` +
         `placeholder="curl 'https://hh.ru/...' -H 'cookie: hhtoken=...' ...&#10;— или: hhtoken=xxx; _xsrf=yyy; hhul=zzz; crypted_id=aaa"></textarea>` +
       `<div style="display:flex;gap:8px;align-items:center">` +
-        `<button class="btn-sm" onclick="updateAccCookies(${acc.idx})">${t('btn_update_cookies')}</button>` +
+        `<button type="button" class="btn-sm btn btn-outline-secondary" onclick="updateAccCookies(${acc.idx})">${t('btn_update_cookies')}</button>` +
         `<span id="ck-st-${acc.idx}" style="font-size:11px;color:var(--dim)"></span>` +
       `</div>`;
     el.appendChild(div);
@@ -3834,7 +3835,7 @@ function showApiKeyPrompt() {
       </div>
       <input type="password" autocomplete="current-password" required placeholder="API-ключ"
         style="box-sizing:border-box;width:100%;padding:10px;border:1px solid var(--border);border-radius:5px;background:var(--bg);color:var(--text);margin-bottom:12px">
-      <button type="submit" style="width:100%;padding:10px;border:1px solid var(--green);border-radius:5px;background:rgba(63,185,80,.13);color:var(--green);cursor:pointer">Войти</button>
+      <button class="btn btn-sm btn-outline-secondary" type="submit" style="width:100%">Войти</button>
     </form>`;
   overlay.querySelector('form').addEventListener('submit', (ev) => {
     ev.preventDefault();
@@ -4053,7 +4054,9 @@ function renderHeader(snap) {
   if (filterEl && snap.config) {
     const badges = [];
     if (snap.config.filter_agencies) badges.push('🏢 Без агентств');
-    if (snap.config.remote_it_only) badges.push('ИТ · только удалёнка');
+    if (snap.config.remote_it_only) badges.push('🌐 ИТ · только удалёнка');
+    if (snap.config.local_country_only) badges.push('📍 Локальная страна');
+    if (snap.config.relocation_country_only) badges.push('✈️ Релокация: выбранные страны');
     if (snap.config.filter_low_competition) badges.push('🎯 <10 откликов');
     if (snap.config.search_period_days > 0) badges.push(`📅 ${snap.config.search_period_days}д`);
     const protectedCount = (snap.accounts || []).filter(a => a.safety_enabled).length;
@@ -4085,15 +4088,15 @@ function renderHeader(snap) {
     const accs = snap.accounts || [];
     const oauthCount = accs.filter(a => a.use_oauth).length;
     const globalOAuth = snap.config?.use_oauth_apply;
-    if (oauthCount > 0 || globalOAuth) {
+    const hasOAuth = oauthCount > 0 || !!globalOAuth;
+    modeBadge.classList.toggle('btn-outline-success', hasOAuth);
+    modeBadge.classList.toggle('btn-outline-info', !hasOAuth);
+    modeBadge.setAttribute('aria-pressed', String(!!globalOAuth));
+    if (hasOAuth) {
       const label = globalOAuth ? '🔑 OAuth (все)' : `🔑 OAuth (${oauthCount}/${accs.length})`;
       modeBadge.textContent = label;
-      modeBadge.style.background = 'rgba(63,185,80,0.15)';
-      modeBadge.style.color = 'var(--green)';
     } else {
       modeBadge.textContent = '🌐 Web';
-      modeBadge.style.background = 'rgba(57,208,216,0.15)';
-      modeBadge.style.color = 'var(--cyan)';
     }
   }
 }
@@ -4150,7 +4153,7 @@ function renderAccounts(snap) {
     if (!card) {
       card = document.createElement('div');
       card.id = 'card-' + acc.idx;
-      card.className = 'acc-card color-' + (acc.color || 'yellow');
+      card.className = 'acc-card card color-' + (acc.color || 'yellow');
       card.dataset.accountIdentity = identity;
       card.innerHTML = buildCardHTML(acc);
       grid.appendChild(card);
@@ -4158,9 +4161,50 @@ function renderAccounts(snap) {
       // подряд + 700KB SSR HTML каждый. Отложим на 2с после первого рендера.
       setTimeout(() => _accDiagAutoLoad(acc.idx), 2000 + acc.idx * 500);
     } else {
-      card.className = 'acc-card color-' + (acc.color || 'yellow');
+      card.className = 'acc-card card color-' + (acc.color || 'yellow');
       updateCard(card, acc);
     }
+  });
+}
+
+let _scopeCountriesPromise = null;
+function scopeCountries() {
+  if (!_scopeCountriesPromise) {
+    _scopeCountriesPromise = fetch('/api/areas/countries')
+      .then(response => response.json())
+      .then(data => {
+        if (!data.ok || !Array.isArray(data.countries) || !data.countries.length) {
+          throw new Error('Country directory unavailable');
+        }
+        return data.countries;
+      })
+      .catch(() => {
+        setTimeout(() => { _scopeCountriesPromise = null; }, 30_000);
+        return [];
+      });
+  }
+  return _scopeCountriesPromise;
+}
+function initScopeCountryControls(card, cfg) {
+  scopeCountries().then(countries => {
+    card.querySelectorAll('.scope-country-select, .scope-country-multi').forEach(select => {
+      select.disabled = !countries.length;
+      if (!countries.length) {
+        select.options[0].textContent = 'Список стран недоступен';
+        return;
+      }
+      if (!select.dataset.loaded) {
+        select.innerHTML = (select.multiple ? '' : '<option value="">Не выбрана</option>') + countries.map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');
+        select.dataset.loaded = '1';
+      }
+      const key = select.dataset.key;
+      const selected = cfg[key];
+      [...select.options].forEach(option => { option.selected = Array.isArray(selected) ? selected.map(String).includes(option.value) : option.value === String(selected || ''); });
+      if (!select._bound) {
+        select._bound = true;
+        select.onchange = () => sendCmd({type: 'set_config', key, value: select.multiple ? [...select.selectedOptions].map(o => o.value) : select.value});
+      }
+    });
   });
 }
 
@@ -4168,10 +4212,10 @@ function buildCardHTML(acc) {
   return `
     <div class="acc-header">
       <div class="acc-name" id="acc-name-${acc.idx}">${esc(acc.name)}</div>
-      <button class="compact-btn" title="Свернуть/развернуть карточку" onclick="toggleCompact(${acc.idx})">⬜</button>
-      <button class="compact-btn" title="Удалить аккаунт" style="color:var(--red);margin-left:2px" onclick="accDeleteCard(${acc.idx}, this)">🗑</button>
+      <button type="button" class="compact-btn btn btn-sm btn-outline-secondary" title="Свернуть/развернуть карточку" onclick="toggleCompact(${acc.idx})">⬜</button>
+      <button type="button" class="compact-btn btn btn-sm btn-outline-danger" title="Удалить аккаунт" style="margin-left:2px" onclick="accDeleteCard(${acc.idx}, this)">🗑</button>
       <div class="acc-status-badge status-idle" id="acc-badge-${acc.idx}">⏸ ${t('status_idle')}</div>
-      <button id="acc-oauth-btn-${acc.idx}" style="font-size:9px;padding:1px 6px;border-radius:3px;border:1px solid;cursor:pointer;background:transparent;margin-left:4px;color:${acc.use_oauth ? 'var(--green)' : 'var(--cyan)'};border-color:${acc.use_oauth ? 'var(--green)' : 'var(--cyan)'}"
+      <button type="button" class="btn btn-sm btn-outline-secondary" id="acc-oauth-btn-${acc.idx}" style="margin-left:4px"
         onclick="oauthToggleAccount(${acc.idx},this)" title="Метод откликов: OAuth API или Web cookies">${acc.use_oauth ? '🔑API' : '🌐Web'}</button>
     </div>
     <section class="acc-activity" id="acc-activity-${acc.idx}" aria-label="Текущий этап работы">
@@ -4247,11 +4291,11 @@ function buildCardHTML(acc) {
       <div class="acc-vacancy-title c-dim">${t('card_waiting')}</div>
     </div>
     <div id="acc-application-check-${acc.idx}" style="display:none;margin:7px 0;overflow-wrap:anywhere">
-      <button class="btn-sm" id="acc-application-check-btn-${acc.idx}" onclick="reconcileApplication(${acc.idx})" style="max-width:100%;white-space:normal">Проверить в HH и продолжить</button>
+      <button type="button" class="btn-sm btn btn-outline-secondary" id="acc-application-check-btn-${acc.idx}" onclick="reconcileApplication(${acc.idx})" style="max-width:100%;white-space:normal">Проверить в HH и продолжить</button>
       <div id="acc-application-check-result-${acc.idx}" role="status" style="font-size:11px;margin-top:5px;line-height:1.45"></div>
     </div>
     <div class="acc-auth-check" id="acc-auth-check-${acc.idx}" hidden>
-      <button class="btn-sm" id="acc-auth-check-btn-${acc.idx}" onclick="recheckAccountAuth(${acc.idx})">Проверить вход и продолжить</button>
+      <button type="button" class="btn-sm btn btn-outline-secondary" id="acc-auth-check-btn-${acc.idx}" onclick="recheckAccountAuth(${acc.idx})">Проверить вход и продолжить</button>
       <div id="acc-auth-check-result-${acc.idx}" role="status"></div>
     </div>
     <div class="acc-protective" id="acc-protective-${acc.idx}" hidden style="margin:7px 0">
@@ -4290,7 +4334,7 @@ function buildCardHTML(acc) {
     <div class="acc-event-log" id="acc-elog-${acc.idx}"></div>
     <div id="acc-errbadge-${acc.idx}" style="display:none;font-size:11px;padding:2px 0;margin-bottom:2px"></div>
     <div id="acc-cookiesbadge-${acc.idx}" class="cookies-expired-badge" style="display:none">${t('cookies_expired_badge')}</div>
-    <div id="acc-diagbadge-${acc.idx}" style="display:none;font-size:11px;padding:4px 6px;margin-bottom:4px;background:rgba(255,180,0,0.08);border:1px solid var(--yellow);border-radius:4px;color:var(--yellow);cursor:pointer" onclick="accDiagnostics(${acc.idx},this)" title="Кликни — раскрыть подробности"></div>
+    <div id="acc-diagbadge-${acc.idx}" style="display:none" class="mb-2"></div>
     <label class="acc-skip-tests${acc.apply_tests ? ' active' : ''}" id="acc-apply-label-${acc.idx}">
       <input type="checkbox" id="acc-apply-cb-${acc.idx}" ${acc.apply_tests ? 'checked' : ''}
         onchange="applyTestsToggle(${acc.idx}, this)">
@@ -4307,24 +4351,24 @@ function buildCardHTML(acc) {
       ⏱ Ограничение темпа · все аккаунты
     </label>
     <div class="acc-actions">
-      <button class="btn-sm" id="acc-pause-btn-${acc.idx}"
+      <button type="button" class="btn-sm btn btn-outline-secondary" id="acc-pause-btn-${acc.idx}"
         onclick="sendCmd({type:'account_pause', idx:${acc.idx}})">${t('btn_acc_pause')}</button>
-      <span class="touch-toggle ${acc.resume_touch_enabled !== false ? 'on' : 'off'}" id="acc-touch-toggle-${acc.idx}" onclick="touchToggle(${acc.idx},this)" title="Авто-подъём резюме вкл/выкл">
+      <button type="button" class="touch-toggle ${acc.resume_touch_enabled !== false ? 'on' : 'off'} btn btn-sm btn-outline-secondary" id="acc-touch-toggle-${acc.idx}" onclick="touchToggle(${acc.idx},this)" title="Авто-подъём резюме вкл/выкл">
         <span class="tgl-dot"></span>
         <span>Авто-подъём резюме</span>
         <span id="acc-touch-label-${acc.idx}">${acc.resume_touch_enabled !== false ? '🔁 вкл' : '⏸ выкл'}</span>
-      </span>
-      <button class="btn-sm" id="acc-touch-btn-${acc.idx}"
+      </button>
+      <button type="button" class="btn-sm btn btn-outline-secondary" id="acc-touch-btn-${acc.idx}"
         onclick="resumeTouchNow(${acc.idx},this)" title="Поднять резюме прямо сейчас">📤 Сейчас</button>
-      <button class="btn-sm"
+      <button type="button" class="btn-sm btn btn-outline-secondary"
         onclick="declineDiscards(${acc.idx},this)">${t('btn_clear_discards')}</button>
-      <button class="btn-sm llm-toggle-btn llm-on" id="acc-llm-btn-${acc.idx}"
+      <button type="button" class="btn-sm llm-toggle-btn llm-on btn btn-outline-secondary" id="acc-llm-btn-${acc.idx}"
         onclick="llmToggleAccount(${acc.idx},this)" title="LLM авто-ответы на сообщения HR">💬 Ответы</button>
-      <button class="btn-sm" style="font-size:9px;padding:1px 5px;color:var(--green);border-color:var(--green)"
+      <button type="button" class="btn-sm btn btn-outline-secondary"
         onclick="llmRunNow(this)" title="Проверить чаты и ответить прямо сейчас">🔄 Сейчас</button>
-      ${acc.temp && !acc.bot_active ? `<button class="btn-sm" style="color:var(--green);border-color:var(--green)" onclick="sessionActivate(${acc.idx}, this)">${t('btn_launch')}</button>` : ''}
-      ${acc.temp && acc.bot_active ? `<button class="btn-sm" style="color:var(--orange);border-color:var(--orange)" onclick="sessionDeactivate(${acc.idx},this)" title="Остановить бот для этого аккаунта (сессия сохранится — можно запустить снова)">🛑 Стоп</button>` : ''}
-      ${acc.temp ? `<button class="btn-sm" style="color:var(--red);border-color:var(--red)" onclick="sessionRemove(${acc.idx})">${t('btn_delete')}</button>` : ''}
+      ${acc.temp && !acc.bot_active ? `<button type="button" class="btn-sm btn btn-outline-secondary"  onclick="sessionActivate(${acc.idx}, this)">${t('btn_launch')}</button>` : ''}
+      ${acc.temp && acc.bot_active ? `<button type="button" class="btn-sm btn btn-outline-secondary"  onclick="sessionDeactivate(${acc.idx},this)" title="Остановить бот для этого аккаунта (сессия сохранится — можно запустить снова)">🛑 Стоп</button>` : ''}
+      ${acc.temp ? `<button type="button" class="btn-sm btn btn-outline-danger"  onclick="sessionRemove(${acc.idx})">${t('btn_delete')}</button>` : ''}
     </div>
     <details class="acc-letter-wrap" id="acc-letter-wrap-${acc.idx}">
       <summary>${t('letter_section')}</summary>
@@ -4337,7 +4381,7 @@ function buildCardHTML(acc) {
         <textarea id="acc-letter-ta-${acc.idx}" class="apply-input" rows="3"
           style="font-size:11px" placeholder="Сопроводительное письмо...">${esc(acc.letter||'')}</textarea>
         <div style="display:flex;gap:6px;margin-top:6px;align-items:center">
-          <button class="btn-sm" onclick="letterSave(${acc.idx},this)">${t('btn_save')}</button>
+          <button type="button" class="btn-sm btn btn-outline-secondary" onclick="letterSave(${acc.idx},this)">${t('btn_save')}</button>
           <span id="acc-letter-st-${acc.idx}" style="font-size:11px;color:var(--dim)"></span>
         </div>
       </div>
@@ -4370,8 +4414,8 @@ function buildCardHTML(acc) {
             <input id="acc-ar-only-salary-${acc.idx}" type="checkbox"> Только вакансии с зарплатой
           </label>
           <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
-            <button class="btn-sm" onclick="autoResponseCreate(${acc.idx},this)">＋ Создать правило</button>
-            <button class="btn-sm" onclick="autoResponseLoad(${acc.idx},true)">↻ Обновить</button>
+            <button type="button" class="btn-sm btn btn-outline-secondary" onclick="autoResponseCreate(${acc.idx},this)">＋ Создать правило</button>
+            <button type="button" class="btn-sm btn btn-outline-secondary" onclick="autoResponseLoad(${acc.idx},true)">↻ Обновить</button>
             <span style="color:var(--yellow)">Изменения выполняются на сервере HH</span>
           </div>
         </div>
@@ -4411,7 +4455,7 @@ function buildCardHTML(acc) {
       <summary>💬 Контакт до отклика</summary>
       <div class="acc-letter-body">
         <input id="contact-vid-${acc.idx}" placeholder="ID вакансии или ссылка HH" aria-label="Вакансия для проверки контактов">
-        <button class="btn-sm" onclick="checkVacancyContact(${acc.idx},this)">Проверить</button>
+        <button type="button" class="btn-sm btn btn-outline-secondary" onclick="checkVacancyContact(${acc.idx},this)">Проверить</button>
         <div id="contact-result-${acc.idx}" aria-live="polite">Только проверка. Сообщения не отправляются.</div>
       </div>
     </details>
@@ -4438,7 +4482,7 @@ function buildCardHTML(acc) {
           ).join('') || '<option value="">— пусто, обнови сессию —</option>'}
         </select>
         <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
-          <button class="btn-sm" onclick="sessRefresh(${acc.idx},this)" title="Заново прочитать список резюме из HH">🔄 Обновить</button>
+          <button type="button" class="btn-sm btn btn-outline-secondary" onclick="sessRefresh(${acc.idx},this)" title="Заново прочитать список резюме из HH">🔄 Обновить</button>
           <span id="acc-resume-st-${acc.idx}" style="font-size:11px;color:var(--dim)"></span>
         </div>
       </div>
@@ -4449,14 +4493,14 @@ function buildCardHTML(acc) {
       <div class="acc-letter-body">
         <div id="acc-url-checks-${acc.idx}" style="margin-bottom:8px"></div>
         <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:8px">
-          <button class="btn-sm" onclick="urlAccSave(${acc.idx},this)">${t('btn_apply_url')}</button>
+          <button type="button" class="btn-sm btn btn-outline-secondary" onclick="urlAccSave(${acc.idx},this)">${t('btn_apply_url')}</button>
           <span id="url-acc-st-${acc.idx}" style="font-size:11px;color:var(--dim)"></span>
         </div>
         <div style="border-top:1px solid var(--border);padding-top:8px">
           <div style="font-size:11px;color:var(--dim);margin-bottom:5px">➕ Добавить новый URL в пул и сразу включить:</div>
           <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
             <input id="acc-url-new-${acc.idx}" class="apply-input" type="text" placeholder="https://hh.ru/search/vacancy?text=..." style="flex:1;min-width:200px;font-size:11px">
-            <button class="btn-sm" onclick="urlAccQuickAdd(${acc.idx},this)">＋ Добавить</button>
+            <button type="button" class="btn-sm btn btn-outline-secondary" onclick="urlAccQuickAdd(${acc.idx},this)">＋ Добавить</button>
             <span id="url-quick-st-${acc.idx}" style="font-size:11px;color:var(--dim)"></span>
           </div>
         </div>
@@ -4473,7 +4517,13 @@ function buildCardHTML(acc) {
             <input type="checkbox" class="smart-filter-cb" data-key="filter_agencies" style="accent-color:var(--yellow)"> 🏢 ${t('smart_filter_no_agency')}
           </label>
           <label style="cursor:pointer;display:flex;align-items:center;gap:4px">
-            <input type="checkbox" class="smart-filter-cb" data-key="remote_it_only" style="accent-color:var(--cyan)"> Только ИТ + удалёнка (все поиски)
+            <input type="checkbox" class="smart-filter-cb" data-key="remote_it_only" style="accent-color:var(--cyan)"> 🌐 ИТ · только удалёнка
+          </label>
+          <label style="cursor:pointer;display:flex;align-items:center;gap:4px" title="Любой формат вакансии, но только в заданной стране">
+            <input type="checkbox" class="smart-filter-cb" data-key="local_country_only" style="accent-color:var(--cyan)"> 📍 Локально в стране
+          </label>
+          <label style="cursor:pointer;display:flex;align-items:center;gap:4px" title="Локальные вакансии в выбранных странах; remote сюда не входит">
+            <input type="checkbox" class="smart-filter-cb" data-key="relocation_country_only" style="accent-color:var(--cyan)"> ✈️ Релокация в выбранные страны
           </label>
           <label id="acc-safety-label-${acc.idx}" style="cursor:pointer;display:flex;align-items:center;gap:4px" title="Настройка только этого аккаунта: HH выбирает подходящее резюме; обязательные несовпадения, предупреждения о недостоверности и redirect-дубликаты пропускаются">
             <input type="checkbox" id="acc-safety-cb-${acc.idx}" ${acc.safety_enabled ? 'checked' : ''}
@@ -4498,6 +4548,12 @@ function buildCardHTML(acc) {
             <input type="checkbox" class="smart-filter-cb" data-key="prefer_hh_signals" style="accent-color:var(--cyan)"> 📡 Приоритет по сигналам HH
           </label>
         </div>
+        <label style="display:flex;align-items:center;gap:6px;margin-bottom:8px">Локальная страна
+          <select class="scope-country-select apply-input" data-key="local_country_id" style="font-size:11px;padding:2px 5px;min-width:150px"><option value="">Загрузка стран…</option></select>
+        </label>
+        <label style="display:flex;align-items:flex-start;gap:6px;margin-bottom:8px">Страны релокации
+          <select class="scope-country-multi apply-input" data-key="relocation_country_ids" multiple size="4" style="font-size:11px;padding:2px 5px;min-width:150px"><option value="">Загрузка стран…</option></select>
+        </label>
         <div style="display:flex;flex-wrap:wrap;gap:6px 14px;margin-bottom:8px">
           <label style="display:flex;align-items:center;gap:4px">📅 ${t('smart_filter_freshness')}
             <select class="smart-filter-sel" data-key="search_period_days" style="font-size:10px;padding:1px 4px">
@@ -5156,7 +5212,8 @@ function updateCard(card, acc) {
   const m = acc.next_resume_touch ? acc.next_resume_touch.match(/\(([^)]+)\)/) : null;
   const countdown = m && m[1]; // "2ч30м"
   if (touchToggleEl) {
-    touchToggleEl.className = 'touch-toggle ' + (autoOn ? 'on' : 'off');
+    touchToggleEl.className = 'touch-toggle btn btn-sm btn-outline-secondary ' + (autoOn ? 'on active' : 'off');
+    touchToggleEl.setAttribute('aria-pressed', String(autoOn));
     if (touchLabelEl) {
       if (autoOn) {
         touchLabelEl.textContent = countdown ? `🔁 вкл · через ${countdown}` : '🔁 вкл';
@@ -5584,16 +5641,16 @@ function updateCard(card, acc) {
     }
     llmSt.style.display = 'flex';
     llmSt.style.cssText = 'display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:6px 8px;margin:4px 0;'
-      + 'background:linear-gradient(180deg,rgba(0,240,255,0.04) 0%,rgba(0,0,0,0.25) 100%);'
+      + 'background:var(--tblr-bg-surface-secondary);'
       + 'border:1px solid var(--border);border-left:3px solid '+stateColor+';'
       + 'border-radius:3px;font-size:11px;';
     llmSt.innerHTML = `
-      <span style="color:${stateColor};text-shadow:0 0 6px ${stateColor};font-weight:700;letter-spacing:0.04em;text-transform:uppercase;font-size:10px">🤖 ${esc(stateChip)}</span>
+      <span style="color:${stateColor};font-weight:700;letter-spacing:0.04em;text-transform:uppercase;font-size:10px">🤖 ${esc(stateChip)}</span>
       <span style="color:var(--dim);font-size:9px;letter-spacing:0.08em;text-transform:uppercase">всего</span>
-      <span style="color:var(--green);font-weight:800;font-size:14px;font-variant-numeric:tabular-nums;text-shadow:0 0 6px rgba(0,255,136,0.5)">${replied.toLocaleString('ru')}</span>
+      <span style="color:var(--green);font-weight:800;font-size:14px;font-variant-numeric:tabular-nums">${replied.toLocaleString('ru')}</span>
       ${off ? '' : `
         <span style="color:var(--dim);font-size:9px;letter-spacing:0.08em;text-transform:uppercase">в очереди</span>
-        <span style="color:${pending>0?'var(--yellow)':'var(--dim)'};font-weight:800;font-size:14px;font-variant-numeric:tabular-nums${pending>0?';text-shadow:0 0 6px rgba(255,212,0,0.5)':''}">${pending}</span>
+        <span style="color:${pending>0?'var(--yellow)':'var(--dim)'};font-weight:800;font-size:14px;font-variant-numeric:tabular-nums">${pending}</span>
       `}
     `;
   }
@@ -5601,8 +5658,7 @@ function updateCard(card, acc) {
   if (oauthBtn) {
     const oauth = !!acc.use_oauth;
     oauthBtn.textContent = oauth ? '🔑API' : '🌐Web';
-    oauthBtn.style.color = oauth ? 'var(--green)' : 'var(--cyan)';
-    oauthBtn.style.borderColor = oauth ? 'var(--green)' : 'var(--cyan)';
+    oauthBtn.setAttribute('aria-pressed', String(oauth));
   }
 
   // Smart filters sync (global config → card checkboxes)
@@ -5624,7 +5680,7 @@ function updateCard(card, acc) {
   }
   card.querySelectorAll('.smart-filter-cb').forEach(cb => {
     const key = cb.dataset.key;
-    if (key === 'prefer_hh_signals' || key === 'remote_it_only') {
+    if (key === 'prefer_hh_signals' || key === 'remote_it_only' || key === 'local_country_only' || key === 'relocation_country_only') {
       cb.disabled = typeof cfg[key] !== 'boolean';
       cb.title = cb.disabled ? 'Нужен перезапуск бэкенда для новой настройки' : '';
       if (cb.disabled) cb.checked = false;
@@ -5635,6 +5691,7 @@ function updateCard(card, acc) {
       cb.onchange = () => sendCmd({type: 'set_config', key, value: cb.checked});
     }
   });
+  initScopeCountryControls(card, cfg);
   card.querySelectorAll('.smart-filter-sel').forEach(sel => {
     const key = sel.dataset.key;
     if (cfg[key] !== undefined) sel.value = cfg[key];
@@ -6030,8 +6087,9 @@ function appliedSort(field) {
   else { AppliedSort.field = field; AppliedSort.dir = -1; }
   // update header arrows
   document.querySelectorAll('#panel-applied .sort-th').forEach(th => {
-    const f = th.getAttribute('onclick')?.match(/appliedSort\('(\w+)'\)/)?.[1];
+    const f = th.querySelector('button')?.getAttribute('onclick')?.match(/appliedSort\('(\w+)'\)/)?.[1];
     th.classList.toggle('sorted', f === field);
+    th.setAttribute('aria-sort', f === field ? (AppliedSort.dir === -1 ? 'descending' : 'ascending') : 'none');
     const arrow = th.querySelector('.sort-arrow');
     if (arrow) arrow.textContent = (f === field) ? (AppliedSort.dir === -1 ? '↓' : '↑') : '↕';
   });
@@ -6106,7 +6164,7 @@ function appliedFillTable(items) {
     return `<tr class="${hasTitle ? '' : 'row-no-title'}">
       <td class="c-dim" style="white-space:nowrap">${dt}</td>
       <td style="white-space:nowrap">${esc(acc)}</td>
-      <td>${titleCell} <button class="btn-sm" style="padding:0 6px;font-size:11px" title="Похожие вакансии (api.hh.ru)" onclick="showSimilarVacancies('${esc(item.vacancy_id)}',this)">🔁</button></td>
+      <td>${titleCell} <button type="button" class="btn-sm btn btn-outline-secondary"  title="Похожие вакансии (api.hh.ru)" onclick="showSimilarVacancies('${esc(item.vacancy_id)}',this)">🔁</button></td>
       <td>${esc(item.company || '')}</td>
       <td class="c-green" style="white-space:nowrap">${sal}</td>
     </tr>`;
@@ -6204,8 +6262,9 @@ function dbSort(field) {
   if (DBSort.field === field) DBSort.dir *= -1;
   else { DBSort.field = field; DBSort.dir = -1; }
   document.querySelectorAll('#panel-db .sort-th').forEach(th => {
-    const f = th.getAttribute('onclick')?.match(/dbSort\('(\w+)'\)/)?.[1];
+    const f = th.querySelector('button')?.getAttribute('onclick')?.match(/dbSort\('(\w+)'\)/)?.[1];
     th.classList.toggle('sorted', f === field);
+    th.setAttribute('aria-sort', f === field ? (DBSort.dir === -1 ? 'descending' : 'ascending') : 'none');
     const arrow = th.querySelector('.sort-arrow');
     if (arrow) arrow.textContent = (f === field) ? (DBSort.dir === -1 ? '↓' : '↑') : '↕';
   });
@@ -6281,7 +6340,7 @@ function dbFillTable(items) {
       <td>${titleCell}</td>
       <td>${esc(item.company || '')}</td>
       <td>${accs || '<span class="c-dim">—</span>'}</td>
-      <td><button class="btn-sm" style="padding:1px 6px;color:var(--red);border-color:var(--red)"
+      <td><button type="button" class="btn-sm btn btn-outline-danger"
         data-vid="${esc(item.vacancy_id)}" onclick="dbDelete(this.dataset.vid,this)" title="Удалить из базы">✕</button></td>
     </tr>`;
   }).join('');
@@ -6608,8 +6667,8 @@ function sessSetMode(mode) {
   if (panelManual) panelManual.style.display = mode === 'manual' ? '' : 'none';
   const btnCurl = document.getElementById('sess-mode-curl');
   const btnManual = document.getElementById('sess-mode-manual');
-  if (btnCurl) { btnCurl.style.background = mode === 'curl' ? 'var(--cyan)' : 'transparent'; btnCurl.style.color = mode === 'curl' ? '#000' : 'var(--dim)'; }
-  if (btnManual) { btnManual.style.background = mode === 'manual' ? 'var(--cyan)' : 'transparent'; btnManual.style.color = mode === 'manual' ? '#000' : 'var(--dim)'; }
+  if (btnCurl) { btnCurl.classList.toggle('active', mode === 'curl'); btnCurl.setAttribute('aria-pressed', String(mode === 'curl')); }
+  if (btnManual) { btnManual.classList.toggle('active', mode === 'manual'); btnManual.setAttribute('aria-pressed', String(mode === 'manual')); }
 }
 
 // ── Session Add ───────────────────────────────────────────────
@@ -6982,8 +7041,8 @@ function applyRenderQuestionnaire(data) {
 
   html += `</div>
     <div class="apply-btn-row" style="margin-top:16px">
-      <button class="apply-btn" onclick="applySubmit()">🚀 Откликнуться</button>
-      <button class="apply-btn-secondary" onclick="applyHideQuestionnaire();applyShowResult('','');document.getElementById('apply-result').style.display='none'">Отмена</button>
+      <button type="button" class="apply-btn btn btn-sm btn-primary" onclick="applySubmit()">🚀 Откликнуться</button>
+      <button type="button" class="apply-btn-secondary btn btn-sm btn-outline-secondary" onclick="applyHideQuestionnaire();applyShowResult('','');document.getElementById('apply-result').style.display='none'">Отмена</button>
       <span id="apply-submit-status" style="font-size:12px;color:var(--dim)"></span>
     </div>
   `;
@@ -7096,8 +7155,8 @@ async function loadViews() {
       block.innerHTML = `
         <div class="views-acc-title">
           <span style="${colorStyle}">${esc(acc.name)}</span>
-          <button class="btn-refresh" onclick="loadViewHistory(${acc.idx})">${t('btn_load_history')}</button>
-          <button class="btn-sm" onclick="declineDiscards(${acc.idx},this)">🗑️ Очистить дискарды</button>
+          <button type="button" class="btn-refresh btn btn-sm btn-outline-secondary" onclick="loadViewHistory(${acc.idx})">${t('btn_load_history')}</button>
+          <button type="button" class="btn-sm btn btn-outline-secondary" onclick="declineDiscards(${acc.idx},this)">🗑️ Очистить дискарды</button>
         </div>
         <div id="views-hist-${acc.idx}"><div class="c-dim" style="font-size:12px;padding:8px 0">⏳ Загружаю...</div></div>
       `;
@@ -7574,7 +7633,7 @@ async function loadAllResumes(btn) {
         </div>
         <div style="display:flex;gap:4px;flex-shrink:0">
           <a href="${safeHref(r.edit_url)}" target="_blank" rel="noopener noreferrer" class="btn-sm" style="font-size:11px">✏️ hh.ru</a>
-          <button class="btn-sm" style="font-size:11px" onclick="quickEditResume('${esc(r.hash)}')">⚡ Быстро</button>
+          <button type="button" class="btn-sm btn btn-outline-secondary"  onclick="quickEditResume('${esc(r.hash)}')">⚡ Быстро</button>
         </div>
       </div>`;
     }).join('');
@@ -7780,7 +7839,7 @@ async function autoResponseLoad(idx, force) {
       return `<div style="padding:7px;border:1px solid var(--border);border-radius:5px;margin-bottom:6px">
         <div style="display:flex;justify-content:space-between;gap:8px;align-items:center">
           <b style="color:${enabled ? 'var(--green)' : 'var(--dim)'}">${enabled ? '● Включён' : '○ Выключен'}</b>
-          <button class="btn-sm" onclick="autoResponseToggle(${idx},'${encodedId}',${enabled ? 'false' : 'true'},this)">
+          <button type="button" class="btn-sm btn btn-outline-secondary" onclick="autoResponseToggle(${idx},'${encodedId}',${enabled ? 'false' : 'true'},this)">
             ${enabled ? '⏸ Выключить' : '▶ Включить'}
           </button>
         </div>
@@ -7863,7 +7922,7 @@ async function careerRadarLoad(idx, force=false) {
     body.innerHTML = `<div style="color:var(--cyan);font-weight:700;margin-bottom:7px">${esc(data.profession || 'Профессия')} · ${esc(data.grade || 'грейд не указан')}</div>`
       + `<div style="color:var(--dim);margin:6px 0 3px">Средняя зарплата по годам</div>${_radarBars(data.salary,'salary',' ₽')}`
       + `<div style="color:var(--dim);margin:8px 0 3px">Количество вакансий</div>${_radarBars(data.vacancies,'vacancy_count')}`
-      + `<button class="btn-sm" style="margin-top:7px" onclick="careerRadarLoad(${idx},true)">↻ Обновить</button>`;
+      + `<button type="button" class="btn-sm btn btn-outline-secondary" style="margin-top:7px" onclick="careerRadarLoad(${idx},true)">↻ Обновить</button>`;
   } catch(e) {
     body.innerHTML = `<span style="color:var(--red)">❌ ${esc(e.message)}</span>`;
   }
@@ -7889,7 +7948,7 @@ async function resumeVisibilityLoad(idx, force=false) {
       + variants
       + `<div style="margin-top:7px;color:var(--dim)">Чёрный список: <b>${data.blacklist_total || 0}</b> · Белый список: <b>${data.whitelist_total || 0}</b></div>`
       + `<div style="margin-top:5px;color:var(--yellow)">Изменение видимости выполняйте осознанно в HH; эта панель только проверяет состояние.</div>`
-      + `<button class="btn-sm" style="margin-top:7px" onclick="resumeVisibilityLoad(${idx},true)">↻ Обновить</button>`;
+      + `<button type="button" class="btn-sm btn btn-outline-secondary" style="margin-top:7px" onclick="resumeVisibilityLoad(${idx},true)">↻ Обновить</button>`;
   } catch(e) {
     body.innerHTML = `<span style="color:var(--red)">❌ ${esc(e.message)}</span>`;
   }
@@ -7913,9 +7972,9 @@ async function autosearchesLoad(idx, force=false) {
     el.innerHTML = items.length ? items.map(x => `<div style="padding:6px;border-bottom:1px solid var(--border)">
       <div><b>${esc(x.name || 'Без названия')}</b> <span style="color:var(--green)">+${Number(x.new_count)||0} новых</span></div>
       <div style="display:flex;gap:5px;margin-top:4px">
-        <button class="btn-sm" onclick="autosearchRename(${idx},'${esc(String(x.id||''))}')">✏️ Имя</button>
-        <button class="btn-sm" onclick="autosearchSubscription(${idx},'${esc(String(x.id||''))}',${x.email_subscription !== false})">✉️ Подписка</button>
-        <button class="btn-sm" style="color:var(--red)" onclick="autosearchDelete(${idx},'${esc(String(x.id||''))}')">🗑</button>
+        <button type="button" class="btn-sm btn btn-outline-secondary" onclick="autosearchRename(${idx},'${esc(String(x.id||''))}')">✏️ Имя</button>
+        <button type="button" class="btn-sm btn btn-outline-secondary" onclick="autosearchSubscription(${idx},'${esc(String(x.id||''))}',${x.email_subscription !== false})">✉️ Подписка</button>
+        <button type="button" class="btn-sm btn btn-outline-danger"  onclick="autosearchDelete(${idx},'${esc(String(x.id||''))}')">🗑</button>
       </div></div>`).join('') : 'Сохранённых поисков нет.';
   } catch(e) { el.innerHTML = `<span style="color:var(--red)">❌ ${esc(e.message)}</span>`; }
 }
@@ -7951,7 +8010,7 @@ async function hiddenItemsLoad(idx, force=false) {
     if (!d.ok) throw new Error(d.error || 'Недоступно');
     el.dataset.loaded = '1';
     const section = (title, kind, items, total) => `<div style="color:var(--cyan);margin:6px 0">${title}: ${total}</div>` +
-      ((items||[]).map(x => `<div style="display:flex;justify-content:space-between;gap:6px;padding:4px;border-bottom:1px solid var(--border)"><span>${esc(_itemLabel(x))}</span><button class="btn-sm" onclick="hiddenRestore(${idx},'${kind}','${esc(String(x.id || x.vacancy_id || x.employer_id || ''))}')">↩ Вернуть</button></div>`).join('') || '<span style="color:var(--dim)">Список пуст</span>');
+      ((items||[]).map(x => `<div style="display:flex;justify-content:space-between;gap:6px;padding:4px;border-bottom:1px solid var(--border)"><span>${esc(_itemLabel(x))}</span><button type="button" class="btn-sm btn btn-outline-secondary" onclick="hiddenRestore(${idx},'${kind}','${esc(String(x.id || x.vacancy_id || x.employer_id || ''))}')">↩ Вернуть</button></div>`).join('') || '<span style="color:var(--dim)">Список пуст</span>');
     el.innerHTML = section('Вакансии','vacancy',d.vacancies,d.vacancies_total) + section('Работодатели','employer',d.employers,d.employers_total);
   } catch(e) { el.innerHTML = `<span style="color:var(--red)">❌ ${esc(e.message)}</span>`; }
 }
@@ -8388,7 +8447,7 @@ function qRenderTemplates(templates) {
     row.className = 'q-template-row';
     row.dataset.idx = i;
     row.innerHTML = `
-      <button class="q-del" onclick="qDelTemplate(${i})" title="Удалить">✕</button>
+      <button type="button" class="q-del btn btn-sm btn-outline-danger" onclick="qDelTemplate(${i})" title="Удалить">✕</button>
       <label>${t('q_keywords_label')} — по ним ищется совпадение с текстом вопроса</label>
       <input type="text" class="q-keywords-input" placeholder="${t('q_keywords_ph')}"
         value="${esc((tmpl.keywords || []).join(', '))}">
@@ -8984,7 +9043,7 @@ function toggleShortcutsHelp() {
         <tr><td>Esc</td><td>${t('shortcuts_esc')}</td></tr>
       </table>
       <div style="margin-top:14px;text-align:right">
-        <button class="confirm-cancel" onclick="closeShortcutsHelp()">${t('btn_close')}</button>
+        <button type="button" class="confirm-cancel btn btn-sm btn-outline-secondary" onclick="closeShortcutsHelp()">${t('btn_close')}</button>
       </div>
     </div>`;
   el.onclick = e => { if (e.target === el) closeShortcutsHelp(); };

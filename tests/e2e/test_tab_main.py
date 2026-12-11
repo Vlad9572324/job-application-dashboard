@@ -274,8 +274,8 @@ def test_apply_mode_badge_toggles_oauth_config(ui):
 
     badge = ui.page.locator("#apply-mode-badge")
     expect(badge).to_have_text("🌐 Web")
-    bg_before = badge.evaluate("el => getComputedStyle(el).backgroundColor")
-    assert bg_before.replace(" ", "") == "rgba(57,208,216,0.15)"
+    expect(badge).to_have_attribute("aria-pressed", "false")
+    assert "btn-outline-info" in badge.get_attribute("class").split()
 
     badge.click()
     # Инверсия текущего false → value=true
@@ -286,8 +286,8 @@ def test_apply_mode_badge_toggles_oauth_config(ui):
     ui.state["config"]["use_oauth_apply"] = True
     ui.push_state()
     expect(badge).to_have_text("🔑 OAuth (все)")
-    bg_after = badge.evaluate("el => getComputedStyle(el).backgroundColor")
-    assert bg_after.replace(" ", "") == "rgba(63,185,80,0.15)"
+    expect(badge).to_have_attribute("aria-pressed", "true")
+    assert "btn-outline-success" in badge.get_attribute("class").split()
 
 
 def test_paused_bot_pause_button_reflects_state(ui):

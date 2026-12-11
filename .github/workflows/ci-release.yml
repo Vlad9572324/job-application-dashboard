@@ -12,7 +12,8 @@ permissions:
 jobs:
   test:
     name: Python and GUI tests
-    runs-on: ubuntu-latest
+    # Playwright 1.58 browser dependencies are available on Ubuntu 24.04.
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4

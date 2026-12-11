@@ -19,3 +19,26 @@ def test_old_backend_cannot_toggle_unknown_scope(ui):
     ui.open()
     expect(ui.page.locator('.smart-filter-cb[data-key="remote_it_only"]').first).to_be_disabled()
     assert ui.commands == []
+
+def test_location_filters_load_country_ids_and_send_selection(ui):
+    ui.state["config"].update(
+        local_country_only=True,
+        local_country_id="1",
+        relocation_country_only=True,
+        relocation_country_ids=["2"],
+    )
+    ui.set_response("GET", "/api/areas/countries", {
+        "ok": True,
+        "countries": [{"id": "1", "name": "Country A"}, {"id": "2", "name": "Country B"}],
+    })
+    ui.open()
+    local = ui.page.locator(".scope-country-select").first
+    destinations = ui.page.locator(".scope-country-multi").first
+    expect(local).to_have_value("1")
+    expect(destinations).to_have_values(["2"])
+
+    ui.page.evaluate("document.querySelector('.scope-country-select').closest('details').open = true")
+    local.select_option("2")
+    ui.page.wait_for_timeout(100)
+    assert {"type": "set_config", "key": "local_country_id", "value": "2"} in ui.commands
+    assert ui.page_errors == []
