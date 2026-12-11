@@ -213,7 +213,7 @@ def test_responsive_narrow_header_and_tabs_reachable(ui, width, height):
     header = ui.page.locator("#header")
     expect(header).to_be_visible()
     header_w = header.evaluate("el => el.getBoundingClientRect().width")
-    content_width = ui.page.evaluate("document.documentElement.clientWidth")
+    content_width = ui.page.evaluate("document.body.clientWidth")
     assert abs(header_w - content_width) <= 2, (header_w, content_width)
 
     # активный контент (main по умолчанию) видим
