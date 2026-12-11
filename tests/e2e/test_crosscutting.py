@@ -12,19 +12,11 @@ i18n
   data-i18n, placeholders и document.documentElement.lang.
 
 Тема
-- Светлой темы и переключателя темы НЕТ (prefers-color-scheme в CSS тоже нет).
-- index.html грузит style.css и theme-autoclicker.css ПОСЛЕ него, поэтому
-  фактический :root --bg = #08090d (а не #0d1117 из style.css), а background
-  body — многослойный градиент (background-color: transparent), а не сплошной
-  rgb(13,17,23). Тест ассертит реальность: тёмный --bg из известного набора
-  значений + тёмный фактический фон + светлый текст.
+- Tabler выбирает тему по системной настройке и сохраняет ручное переключение.
 
 Responsive
-- Медиазапросов в CSS НЕТ. Строка табов (#tabs, flex nowrap) при 375/768px
-  не помещается (scrollWidth ~1107px) — страница получает горизонтальный
-  скролл, но до любого таба можно доскроллить и кликнуть. Поэтому
-  "body scrollWidth <= viewport" ассертится только для 1920x1080 (где
-  выполняется); для мобильных ассертится доступность UI через скролл.
+- На узких экранах вкладки прокручиваются внутри строки, а панель
+  растягивается на доступную ширину окна.
 
 WS reconnect
 - onclose: #conn-dot теряет класс connected, все кнопки (.btn-sm, .apply-btn,
@@ -213,12 +205,7 @@ def test_responsive_desktop_1920_no_overflow(ui):
 
 @pytest.mark.parametrize("width,height", [(375, 667), (768, 1024)])
 def test_responsive_narrow_header_and_tabs_reachable(ui, width, height):
-    """375x667 / 768x1024: header виден на всю ширину, табы доступны через
-    горизонтальный скролл, контент активного таба видим.
-
-    Примечание: медиазапросов в CSS нет, таб-бар (10 nowrap-табов ~1107px)
-    на этих ширинах создаёт горизонтальный overflow — ассерт scrollWidth<=viewport
-    здесь НЕ выполняется и сознательно не проверяется (см. docstring модуля)."""
+    """Header fits the available width and settings remains reachable."""
     _prime_state(ui)
     ui.open()
     ui.page.set_viewport_size({"width": width, "height": height})
@@ -226,7 +213,8 @@ def test_responsive_narrow_header_and_tabs_reachable(ui, width, height):
     header = ui.page.locator("#header")
     expect(header).to_be_visible()
     header_w = header.evaluate("el => el.getBoundingClientRect().width")
-    assert abs(header_w - width) <= 2, f"header width {header_w} != viewport {width}"
+    content_width = ui.page.evaluate("document.documentElement.clientWidth")
+    assert abs(header_w - content_width) <= 2, (header_w, content_width)
 
     # активный контент (main по умолчанию) видим
     expect(ui.page.locator("#panel-main")).to_be_visible()

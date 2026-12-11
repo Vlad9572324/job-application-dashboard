@@ -4054,7 +4054,7 @@ function renderHeader(snap) {
   if (filterEl && snap.config) {
     const badges = [];
     if (snap.config.filter_agencies) badges.push('🏢 Без агентств');
-    if (snap.config.remote_it_only) badges.push('🌐 Full remote IT');
+    if (snap.config.remote_it_only) badges.push('🌐 ИТ · только удалёнка');
     if (snap.config.local_country_only) badges.push('📍 Локальная страна');
     if (snap.config.relocation_country_only) badges.push('✈️ Релокация: выбранные страны');
     if (snap.config.filter_low_competition) badges.push('🎯 <10 откликов');
@@ -4088,13 +4088,15 @@ function renderHeader(snap) {
     const accs = snap.accounts || [];
     const oauthCount = accs.filter(a => a.use_oauth).length;
     const globalOAuth = snap.config?.use_oauth_apply;
-    if (oauthCount > 0 || globalOAuth) {
+    const hasOAuth = oauthCount > 0 || !!globalOAuth;
+    modeBadge.classList.toggle('btn-outline-success', hasOAuth);
+    modeBadge.classList.toggle('btn-outline-info', !hasOAuth);
+    modeBadge.setAttribute('aria-pressed', String(!!globalOAuth));
+    if (hasOAuth) {
       const label = globalOAuth ? '🔑 OAuth (все)' : `🔑 OAuth (${oauthCount}/${accs.length})`;
       modeBadge.textContent = label;
-      modeBadge.setAttribute('aria-pressed', String(!!globalOAuth));
     } else {
       modeBadge.textContent = '🌐 Web';
-      modeBadge.setAttribute('aria-pressed', 'false');
     }
   }
 }
@@ -4515,7 +4517,7 @@ function buildCardHTML(acc) {
             <input type="checkbox" class="smart-filter-cb" data-key="filter_agencies" style="accent-color:var(--yellow)"> 🏢 ${t('smart_filter_no_agency')}
           </label>
           <label style="cursor:pointer;display:flex;align-items:center;gap:4px">
-            <input type="checkbox" class="smart-filter-cb" data-key="remote_it_only" style="accent-color:var(--cyan)"> 🌐 Full remote IT
+            <input type="checkbox" class="smart-filter-cb" data-key="remote_it_only" style="accent-color:var(--cyan)"> 🌐 ИТ · только удалёнка
           </label>
           <label style="cursor:pointer;display:flex;align-items:center;gap:4px" title="Любой формат вакансии, но только в заданной стране">
             <input type="checkbox" class="smart-filter-cb" data-key="local_country_only" style="accent-color:var(--cyan)"> 📍 Локально в стране

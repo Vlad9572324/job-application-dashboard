@@ -41,7 +41,7 @@
   <button type="button" id="lang-btn" class="btn btn-sm btn-outline-secondary" onclick="toggleLang()" title="Switch language">RU</button>
   <button id="theme-btn" class="btn btn-sm btn-outline-secondary" type="button" title="Переключить тему"></button>
   <button type="button" id="pause-btn" class="btn btn-sm btn-outline-warning" onclick="sendCmd({type:'pause_toggle'})">⏸ Пауза</button>
-  <button class="btn btn-sm btn-outline-secondary" type="button" id="apply-mode-badge" onclick="sendCmd({type:'set_config',key:'use_oauth_apply',value:!State.lastSnapshot?.config?.use_oauth_apply})" title="Клик — переключить метод откликов"></button>
+  <button class="btn btn-sm btn-outline-info" type="button" id="apply-mode-badge" onclick="sendCmd({type:'set_config',key:'use_oauth_apply',value:!State.lastSnapshot?.config?.use_oauth_apply})" title="Клик — переключить метод откликов"></button>
   <button class="btn btn-sm btn-outline-secondary" type="button" id="reviews-to-rate-badge" style="display:none" title="Работодатели, которых можно оценить (mobile /employer_reviews/employers_to_rate)"></button>
 </header>
 <div id="independent-notice" data-i18n="independent_notice">Неофициальный инструмент для работы с hh.ru. Проект не связан с ООО «Хэдхантер» и не одобрен им.</div>
