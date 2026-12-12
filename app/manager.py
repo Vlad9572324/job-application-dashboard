@@ -830,7 +830,8 @@ class BotManager:
                         or not self._valid_network_record(state, expected_network_recovery)))
                     or getattr(state, "_auth_recovery_pending", False)
                     or self._limit_check_guard(state) != expected_control
-                    or any(state.acc.get(key) != expected_account[key] for key in account_keys)):
+                    or any(state.acc.get(key) != expected_account[key] for key in account_keys)
+                    or ("mode" in expected_account and state.acc.get("mode") != expected_account["mode"])):
                 return False
             state._auth_recovery_pending = True
             old_cookies_expired = state.cookies_expired

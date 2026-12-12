@@ -101,17 +101,22 @@ assert(!challenge.label.includes('авторизация'));
 ''', tmp_path)
 
 
-def test_auth_verifier_requires_native_oauth_mode_and_no_global_or_limit_hold(tmp_path):
+def test_auth_verifier_checks_mode_and_respects_global_or_limit_holds(tmp_path):
     run_ui(r'''
 const acc={...account(),paused_reason:'auth',pending_apply:null};State.lastSnapshot.accounts=[acc];
 let calls=0;fetch=async()=>{calls++;throw Error('no requests expected')};
-for(const mode of ['web','mobile','',null,undefined]) {
+for(const mode of ['web','',null,undefined]) {
   acc.mode=mode;acc.use_oauth=true;renderAuthCheck(acc);
   assert.equal(element('acc-auth-check-0').hidden,true);
   await recheckAccountAuth(0);assert.equal(calls,0);
   assert.equal(sendCmd({type:'account_pause',idx:0}),false);
   assert.match(element('dbg-err').textContent,/Восстановите вход/);
 }
+acc.mode='mobile';renderAuthCheck(acc);
+assert.equal(element('acc-auth-check-0').hidden,false);
+acc.paused_reason='network_error';renderAuthCheck(acc);
+assert.equal(element('acc-auth-check-0').hidden,true);
+acc.paused_reason='auth';
 acc.mode='oauth';State.lastSnapshot.paused=true;
 renderAuthCheck(acc);assert.equal(element('acc-auth-check-btn-0').disabled,true);
 assert.match(element('acc-auth-check-result-0').textContent,/общая пауза/);
