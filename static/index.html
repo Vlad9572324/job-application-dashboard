@@ -1214,7 +1214,7 @@
       <!-- Backup / Restore: один файл со всем (config + accounts + sessions + oauth) -->
       <div style="display:flex;gap:8px;margin-bottom:10px;align-items:center;flex-wrap:wrap">
         <button type="button" class="btn-sm btn btn-outline-secondary"  onclick="backupDownload(this)">📥 Скачать бэкап (всё)</button>
-        <label class="btn-sm" style="color:var(--yellow);border-color:var(--yellow);cursor:pointer;display:inline-flex;align-items:center;padding:5px 10px">
+        <label class="btn btn-sm btn-outline-warning" style="cursor:pointer;display:inline-flex;align-items:center">
           📤 Восстановить
           <input type="file" id="backup-file" accept="application/json,.json" style="display:none" onchange="backupRestore(this)">
         </label>

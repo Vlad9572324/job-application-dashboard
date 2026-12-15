@@ -42,3 +42,34 @@ def test_location_filters_load_country_ids_and_send_selection(ui):
     ui.page.wait_for_timeout(100)
     assert {"type": "set_config", "key": "local_country_id", "value": "2"} in ui.commands
     assert ui.page_errors == []
+
+def test_location_country_select_is_not_clobbered_by_ws_ticks_while_focused(ui):
+    ui.state["config"].update(
+        local_country_only=True,
+        local_country_id="1",
+        relocation_country_only=True,
+        relocation_country_ids=["1"],
+    )
+    ui.set_response("GET", "/api/areas/countries", {
+        "ok": True,
+        "countries": [
+            {"id": "1", "name": "Country A"},
+            {"id": "2", "name": "Country B"},
+            {"id": "3", "name": "Country C"},
+        ],
+    })
+    ui.open()
+    ui.page.evaluate("document.querySelector('.scope-country-multi').closest('details').open = true")
+    destinations = ui.page.locator(".scope-country-multi").first
+    expect(destinations).to_have_values(["1"])
+
+    destinations.focus()
+    destinations.select_option(["2", "3"])
+    # Simulate stale WS snapshots arriving before the backend echoes the new config.
+    ui.push_state()
+    ui.push_state()
+    ui.page.wait_for_timeout(150)
+
+    expect(destinations).to_have_values(["2", "3"])
+    assert {"type": "set_config", "key": "relocation_country_ids", "value": ["2", "3"]} in ui.commands
+    assert ui.page_errors == []

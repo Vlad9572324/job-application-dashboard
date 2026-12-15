@@ -35,7 +35,7 @@ from app.search_scope import (
     remote_it_filters, remote_it_url,
     vacancy_scope_rejection, scope_metadata,
 )
-from app.hh_areas import country_for_area
+from app.hh_areas import cached_country_for_area, country_for_area
 from app.apply_quarantine import blocked as quarantine_blocked
 from app.telegram_alerts import (AlertCategory, TOGGLES, account_key, scope_key,
                                  classify_chat_message, send_alert, notify_account_state_change)
@@ -2650,9 +2650,15 @@ class BotManager:
                 used=used)
             if not selected:
                 return False
+        meta = state.vacancy_meta.get(vacancy_id, {})
+        if (CONFIG.local_country_only or CONFIG.relocation_country_only) and isinstance(meta, dict):
+            if not meta.get("country_id") and meta.get("area_id"):
+                resolved = cached_country_for_area(meta["area_id"])
+                if resolved:
+                    meta["country_id"] = resolved
         return (not quarantine_blocked(state.acc, vacancy_id)
                 and vacancy_scope_rejection(
-                    state.vacancy_meta.get(vacancy_id, {}),
+                    meta,
                     remote_it_only=CONFIG.remote_it_only,
                     local_country_only=CONFIG.local_country_only,
                     local_country_id=CONFIG.local_country_id,
@@ -2966,12 +2972,20 @@ class BotManager:
                     state.vacancy_meta.setdefault(vid, {})["work_schedules"] = sorted(schedules)
             if CONFIG.local_country_only or CONFIG.relocation_country_only:
                 for meta in state.vacancy_meta.values():
-                    if meta.get("area_id"):
+                    if meta.get("area_id") and not meta.get("country_id"):
                         try:
                             meta["country_id"] = country_for_area(meta["area_id"])
                         except Exception as exc:
                             log_debug(f"HH area directory unavailable: {type(exc).__name__}: {exc}")
                             break
+            else:
+                # Cheap RAM-only enrichment when areas directory is already cached,
+                # so enabling a location scope mid-cycle still has country_id ready.
+                for meta in state.vacancy_meta.values():
+                    if meta.get("area_id") and not meta.get("country_id"):
+                        resolved = cached_country_for_area(meta["area_id"])
+                        if resolved:
+                            meta["country_id"] = resolved
 
             all_vacancies = []
             set_activity(state, "filter", "Объединяет результаты и проверяет дополнительные подборки HH",

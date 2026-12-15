@@ -68,3 +68,39 @@ def test_enabled_location_modes_are_an_or_union():
     assert vacancy_scope_rejection(
         {'country_id': '1001'}, relocation_country_only=True, relocation_country_ids=['1001'],
     ) is None
+
+def test_is_remote_vacancy_avoids_negation_and_hybrid_false_positives():
+    from app.search_scope import is_remote_vacancy
+
+    assert not is_remote_vacancy({"card_text": "Офис в Берлине, без удалёнки"})
+    assert not is_remote_vacancy({"card_text": "Не удалённо, полная релокация"})
+    assert not is_remote_vacancy({"card_text": "Удаление устаревших данных в PostgreSQL"})
+    assert not is_remote_vacancy({"work_format": [{"id": "ON_SITE"}, {"id": "REMOTE"}]})
+    assert is_remote_vacancy({"work_format": [{"id": "REMOTE"}]})
+    assert is_remote_vacancy({"card_text": "Удалённая работа, можно из дома"})
+    assert is_remote_vacancy({"card_text": "Full remote position"})
+
+    # Hybrid (onsite + remote) in relocation country remains eligible for relocation scope.
+    assert vacancy_scope_rejection(
+        {"country_id": "1001", "work_format": [{"id": "ON_SITE"}, {"id": "REMOTE"}]},
+        relocation_country_only=True,
+        relocation_country_ids=["1001"],
+    ) is None
+    assert vacancy_scope_rejection(
+        {"country_id": "1001", "work_format": [{"id": "REMOTE"}]},
+        relocation_country_only=True,
+        relocation_country_ids=["1001"],
+    ) == "vacancy_outside_scope"
+
+
+def test_location_scope_distinguishes_unset_country_and_unknown_location():
+    assert vacancy_scope_rejection(
+        {"country_id": "155"},
+        local_country_only=True,
+        local_country_id="",
+    ) == "local_country_unset"
+    assert vacancy_scope_rejection(
+        {},
+        local_country_only=True,
+        local_country_id="155",
+    ) == "location_unknown"

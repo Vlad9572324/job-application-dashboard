@@ -64,18 +64,17 @@ def fetch_hh_vacancies(acc: dict, text: str, area_id=113, per_page: int = 20,
             f"COLLECT_PAGE parsed [{label}] mode=web-fallback "
             f"page={current + 1} vacancies={len(ids)} url={page_url}"
         )
-        strategy = parse_apply_strategy_meta(response.text) if (
-            CONFIG.local_country_only or CONFIG.relocation_country_only
-        ) else {}
+        strategy = parse_apply_strategy_meta(response.text)
         for vid in ids:
             meta = parsed["meta"].get(vid, {})
-            out.append({
+            sv = strategy.get(vid, {})
+            item = {
                 "id": vid,
                 "name": meta.get("title", ""),
                 "employer": {"id": meta.get("employer_id", ""),
                              "name": meta.get("company", "")},
                 "area": {
-                    "id": strategy.get(vid, {}).get("area_id"),
+                    "id": sv.get("area_id"),
                     "name": meta.get("location", ""),
                 },
                 "work_schedules": sorted(parsed["schedules"].get(vid, ())),
@@ -83,7 +82,12 @@ def fetch_hh_vacancies(acc: dict, text: str, area_id=113, per_page: int = 20,
                 "salary": parsed["salaries"].get(vid),
                 "url": f"https://hh.ru/vacancy/{vid}",
                 "alternate_url": f"https://hh.ru/vacancy/{vid}",
-            })
+            }
+            if sv.get("professional_roles"):
+                item["professional_roles"] = sv["professional_roles"]
+            if sv.get("work_format"):
+                item["work_format"] = sv["work_format"]
+            out.append(item)
         if not ids:
             break
     return out
@@ -331,7 +335,7 @@ def parse_apply_strategy_meta(html: str) -> dict:
             ar = (v.get("autoResponse") or {})
             em = (v.get("employerManager") or {})
             area = v.get("area") or {}
-            out[vid] = {
+            entry = {
                 "accept_auto_response": bool(ar.get("acceptAutoResponse")) if "acceptAutoResponse" in ar else None,
                 "chat_write_possibility": v.get("chatWritePossibility", ""),
                 "response_letter_required": v.get("@responseLetterRequired"),
@@ -339,6 +343,13 @@ def parse_apply_strategy_meta(html: str) -> dict:
                 "hh_labels": _lab_for(vid),
                 "area_id": str(area.get("id") or "") if isinstance(area, dict) else "",
             }
+            roles = v.get("professionalRoles") or v.get("professional_roles")
+            if isinstance(roles, list) and roles:
+                entry["professional_roles"] = roles
+            wf = v.get("workFormat") or v.get("work_format")
+            if isinstance(wf, list) and wf:
+                entry["work_format"] = wf
+            out[vid] = entry
         # Также для вакансий с labels, но без полной meta (не в vacancies[]) —
         # хотя бы labels сохраним: DISCARD-фильтр пригодится по всем известным id.
         for vid_raw, labs in labels_map.items():

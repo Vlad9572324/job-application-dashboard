@@ -3603,7 +3603,12 @@ async function touchToggle(idx, el) {
 }
 
 async function resumeTouchNow(idx, btn) {
-  if (btn) { btn.disabled = true; btn.textContent = '⏳ поднимаю...'; btn.style.color = ''; }
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = '⏳ поднимаю...';
+    btn.classList.remove('btn-outline-danger');
+    btn.classList.add('btn-outline-secondary');
+  }
   try {
     await fetch(`/api/account/${idx}/resume_touch`, {method: 'POST'});
     // держим disabled — updateCard разблокирует кнопку когда придёт реальный таймер
@@ -3614,11 +3619,18 @@ async function resumeTouchNow(idx, btn) {
         btn.removeAttribute('data-touching');
         btn.disabled = false;
         btn.textContent = '📤 Поднять';
-        btn.style.color = '';
+        btn.classList.remove('btn-outline-danger');
+        btn.classList.add('btn-outline-secondary');
       }
     }, 15000);
   } catch(e) {
-    if (btn) { btn.textContent = '❌'; btn.style.color = 'var(--red)'; btn.disabled = false; btn.removeAttribute('data-touching'); }
+    if (btn) {
+      btn.textContent = '❌';
+      btn.classList.remove('btn-outline-secondary');
+      btn.classList.add('btn-outline-danger');
+      btn.disabled = false;
+      btn.removeAttribute('data-touching');
+    }
   }
 }
 
@@ -4188,22 +4200,44 @@ function scopeCountries() {
 function initScopeCountryControls(card, cfg) {
   scopeCountries().then(countries => {
     card.querySelectorAll('.scope-country-select, .scope-country-multi').forEach(select => {
-      select.disabled = !countries.length;
       if (!countries.length) {
-        select.options[0].textContent = 'Список стран недоступен';
+        if (!select.dataset.loaded) {
+          select.disabled = true;
+          if (select.options.length) select.options[0].textContent = 'Список стран недоступен';
+        }
         return;
       }
+      select.disabled = false;
       if (!select.dataset.loaded) {
         select.innerHTML = (select.multiple ? '' : '<option value="">Не выбрана</option>') + countries.map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');
         select.dataset.loaded = '1';
       }
       const key = select.dataset.key;
-      const selected = cfg[key];
-      [...select.options].forEach(option => { option.selected = Array.isArray(selected) ? selected.map(String).includes(option.value) : option.value === String(selected || ''); });
       if (!select._bound) {
         select._bound = true;
-        select.onchange = () => sendCmd({type: 'set_config', key, value: select.multiple ? [...select.selectedOptions].map(o => o.value) : select.value});
+        select.onfocus = () => { select._focused = true; };
+        select.onblur = () => { select._focused = false; };
+        select.onchange = () => {
+          const val = select.multiple ? [...select.selectedOptions].map(o => o.value) : select.value;
+          const sig = JSON.stringify(Array.isArray(val) ? val.map(String) : String(val || ''));
+          select._pendingValue = sig;
+          select._pendingUntil = Date.now() + 2000;
+          select.dataset.syncedValue = sig;
+          sendCmd({type: 'set_config', key, value: val});
+        };
       }
+      const selected = cfg[key];
+      const cfgSig = JSON.stringify(Array.isArray(selected) ? selected.map(String) : String(selected || ''));
+      if (select._pendingValue === cfgSig) {
+        select._pendingUntil = 0;
+      }
+      if (select.dataset.syncedValue === cfgSig) return;
+      if (select._focused || document.activeElement === select) return;
+      if (Date.now() < (select._pendingUntil || 0)) return;
+      [...select.options].forEach(option => {
+        option.selected = Array.isArray(selected) ? selected.map(String).includes(option.value) : option.value === String(selected || '');
+      });
+      select.dataset.syncedValue = cfgSig;
     });
   });
 }

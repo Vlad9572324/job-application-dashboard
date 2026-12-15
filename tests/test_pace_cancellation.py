@@ -243,3 +243,23 @@ def test_mutation_blocked_is_quiet_wait_not_crash(dispatch, monkeypatch):
     crash.assert_not_called()
     bot._add_log.assert_not_called()
     assert state.status != 'error'
+
+def test_mid_cycle_location_scope_toggle_resolves_area_id_from_warm_cache(dispatch, monkeypatch):
+    from app import hh_areas
+
+    bot, state = dispatch
+    monkeypatch.setattr(
+        hh_areas,
+        "_CACHE",
+        {"expires": 9e18, "countries": [{"id": "155", "name": "Serbia"}], "country_by_area": {"221": "155"}},
+    )
+    monkeypatch.setattr(
+        hh_areas.PinnedEgressSession,
+        "get",
+        lambda *args, **kwargs: (_ for _ in ()).throw(AssertionError("Hot path must not call HTTP")),
+    )
+    state.vacancy_meta = {"a": {"area_id": "221"}}
+    monkeypatch.setattr(CONFIG, "local_country_only", True)
+    monkeypatch.setattr(CONFIG, "local_country_id", "155")
+    assert bot._can_dispatch_apply(state, "a")
+    assert state.vacancy_meta["a"]["country_id"] == "155"

@@ -42,7 +42,7 @@ async def api_area_countries():
 # ============================================================
 
 _STATIC_DIR = Path("static")
-_ASSET_REF_RE = re.compile(r'(src|href)="(/static/[^"?]+)\?v=\d+"')
+_ASSET_REF_RE = re.compile(r'(src|href)="(/static/[^"?]+)\?v=[^"]+"')
 
 
 def _bust(match: re.Match) -> str:
@@ -176,6 +176,23 @@ async def websocket_endpoint(ws: WebSocket):
                     save_config()
                     kind = "разрешено" if key == "title_include_keywords" else "запрещено"
                     bot._add_log("", "", f"🏷️ Заголовки {kind}: {len(norm)} слов", "info")
+                elif key == "local_country_id":
+                    CONFIG.local_country_id = str(value or "").strip() if isinstance(value, (str, int)) and not isinstance(value, bool) else ""
+                    save_config()
+                    bot._add_log("", "", f"⚙️ Локальная страна: {CONFIG.local_country_id or 'не выбрана'}", "info")
+                elif key == "relocation_country_ids" and isinstance(value, list):
+                    seen_ids = set()
+                    norm_ids = []
+                    for item in value:
+                        if isinstance(item, bool) or not isinstance(item, (str, int)):
+                            continue
+                        cid = str(item).strip()
+                        if cid and cid not in seen_ids:
+                            seen_ids.add(cid)
+                            norm_ids.append(cid)
+                    CONFIG.relocation_country_ids = norm_ids
+                    save_config()
+                    bot._add_log("", "", f"⚙️ Страны релокации: {len(norm_ids)} шт.", "info")
                 elif key == "auto_apply_tests":
                     CONFIG.auto_apply_tests = bool(value)
                     save_config()

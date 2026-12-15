@@ -1,8 +1,18 @@
 """Explicit remote/IT and country-ID vacancy scopes."""
+import re
 from urllib.parse import urlsplit, urlunsplit, parse_qs, urlencode
 
 IT_ROLES = frozenset('156 160 10 12 150 25 165 34 36 73 155 96 164 104 157 107 112 113 148 114 116 121 124 125 126'.split())
 REMOTE_MARKERS = ('remote', 'удалён', 'удален', 'дистанцион', 'work from home')
+
+_NEGATED_REMOTE_RE = re.compile(
+    r'(?i)(?:^|[\s,(;/.-])(?:без|не|no|not|non[\s-])\s+'
+    r'(?:удалён\w*|удален\w*|дистанцион\w*|remote\b|work\s+from\s+home\b)'
+)
+_REMOTE_TEXT_RE = re.compile(
+    r'(?i)(?:\bremote\b|\bwork\s+from\s+home\b|'
+    r'(?:^|[^\w])(?:удалённ\w*|удаленн\w*|удалёнк\w*|удаленк\w*|дистанцион\w*))'
+)
 
 
 def remote_it_filters(filters):
@@ -28,17 +38,27 @@ def scope_metadata(item):
 
 
 def is_remote_vacancy(meta):
+    """Return True when a vacancy is remote-only (not eligible for onsite relocation)."""
     meta = meta if isinstance(meta, dict) else {}
     formats = meta.get('work_format')
-    if isinstance(formats, list) and any(isinstance(item, dict) and item.get('id') == 'REMOTE' for item in formats):
-        return True
+    if isinstance(formats, list):
+        fmt_ids = [str(item.get('id')).upper() for item in formats if isinstance(item, dict) and item.get('id')]
+        if fmt_ids:
+            return all(fmt == 'REMOTE' for fmt in fmt_ids)
+    sched_ids = set()
     schedule = meta.get('schedule')
-    if isinstance(schedule, dict) and schedule.get('id') == 'remote':
-        return True
-    if 'remote' in (meta.get('work_schedules') or []):
-        return True
-    text = ' '.join(str(meta.get(key) or '') for key in ('location', 'address', 'card_text')).lower()
-    return any(marker in text for marker in REMOTE_MARKERS)
+    if isinstance(schedule, dict) and schedule.get('id'):
+        sched_ids.add(str(schedule['id']).lower())
+    for item in meta.get('work_schedules') or []:
+        if item:
+            sched_ids.add(str(item).lower())
+    if sched_ids:
+        return sched_ids == {'remote'}
+    text = ' '.join(str(meta.get(key) or '') for key in ('location', 'address', 'card_text'))
+    if not text.strip():
+        return False
+    cleaned = _NEGATED_REMOTE_RE.sub(' ', text)
+    return bool(_REMOTE_TEXT_RE.search(cleaned))
 
 
 def remote_it_rejection(meta):
@@ -64,11 +84,18 @@ def vacancy_scope_rejection(meta, *, remote_it_only=False, local_country_only=Fa
     meta = meta if isinstance(meta, dict) else {}
     if not (local_country_only or relocation_country_only):
         return remote_it_rejection(meta) if remote_it_only else None
-    country_id = str(meta.get('country_id') or '')
+    country_id = str(meta.get('country_id') or '').strip()
+    local_id = str(local_country_id or '').strip()
+    relocation_ids = {str(x).strip() for x in (relocation_country_ids or ()) if str(x or '').strip()}
     if remote_it_only and remote_it_rejection(meta) is None:
         return None
-    if local_country_only and local_country_id and country_id == str(local_country_id):
+    if local_country_only and local_id and country_id == local_id:
         return None
-    if relocation_country_only and country_id and not is_remote_vacancy(meta) and country_id in {str(x) for x in relocation_country_ids}:
+    if relocation_country_only and country_id and not is_remote_vacancy(meta) and country_id in relocation_ids:
         return None
+    if not remote_it_only:
+        if local_country_only and not relocation_country_only and not local_id:
+            return 'local_country_unset'
+        if not country_id:
+            return 'location_unknown'
     return 'vacancy_outside_scope'
