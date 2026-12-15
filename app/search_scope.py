@@ -28,13 +28,16 @@ def remote_it_url(url):
 def scope_metadata(item):
     area = item.get('area')
     address = item.get('address')
-    return {key: item.get(key) for key in ('professional_roles', 'work_format', 'schedule')} | {
+    out = {key: item.get(key) for key in ('professional_roles', 'work_format', 'schedule')} | {
         'work_schedules': item.get('work_schedules') or [],
         'card_text': item.get('card_text') or '',
-        'area_id': str(area.get('id') or '') if isinstance(area, dict) else '',
+        'area_id': str(area.get('id') or area.get('@id') or '') if isinstance(area, dict) else '',
         'location': area.get('name', '') if isinstance(area, dict) else str(area or ''),
         'address': address.get('raw', '') if isinstance(address, dict) else str(address or ''),
     }
+    if item.get('country_id'):
+        out['country_id'] = str(item['country_id'])
+    return out
 
 
 def is_remote_vacancy(meta):

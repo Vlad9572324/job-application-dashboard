@@ -104,3 +104,46 @@ def test_location_scope_distinguishes_unset_country_and_unknown_location():
         local_country_only=True,
         local_country_id="155",
     ) == "location_unknown"
+
+
+def test_parse_apply_strategy_meta_extracts_live_hh_ssr_scope_fields():
+    import json
+    from app.hh_api import parse_apply_strategy_meta
+
+    ssr = {
+        "vacancySearchResult": {
+            "vacancies": [
+                {
+                    "vacancyId": 123456,
+                    "area": {"@id": 1, "name": "Москва", "path": ".113.232.1."},
+                    "professionalRoleIds": [{"professionalRoleId": [160]}],
+                    "workFormats": [{"workFormatsElement": ["REMOTE"]}],
+                    "@workSchedule": "remote",
+                },
+                {
+                    "vacancyId": 789012,
+                    "area": {"@id": 221, "name": "Белград", "path": ".155.221."},
+                    "professionalRoleIds": [{"professionalRoleId": [96]}],
+                    "workFormats": [{"workFormatsElement": ["ON_SITE", "REMOTE"]}],
+                    "@workSchedule": "fullDay",
+                },
+            ]
+        }
+    }
+    html = f'<template id="HH-Lux-InitialState">{json.dumps(ssr)}</template>'
+    meta = parse_apply_strategy_meta(html)
+
+    assert meta["123456"]["area_id"] == "1"
+    assert meta["123456"]["country_id"] == "113"
+    assert meta["123456"]["professional_roles"] == [{"id": "160"}]
+    assert meta["123456"]["work_format"] == [{"id": "REMOTE"}]
+    assert meta["123456"]["schedule"] == {"id": "remote"}
+    assert vacancy_scope_rejection(
+        meta["123456"], remote_it_only=True, local_country_only=True, local_country_id="155"
+    ) is None
+
+    assert meta["789012"]["area_id"] == "221"
+    assert meta["789012"]["country_id"] == "155"
+    assert vacancy_scope_rejection(
+        meta["789012"], relocation_country_only=True, relocation_country_ids=["155"]
+    ) is None

@@ -26,7 +26,11 @@ class TelegramCaptchaBot:
             logger.info('TG bot disabled')
             return
         if self._task is None:
-            self._session = aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=10))
+            connector = aiohttp.TCPConnector(enable_cleanup_closed=True)
+            self._session = aiohttp.ClientSession(
+                connector=connector,
+                timeout=aiohttp.ClientTimeout(total=10),
+            )
             self._task = asyncio.create_task(self._poll())
 
     async def stop(self):
@@ -352,10 +356,12 @@ class TelegramCaptchaBot:
                 'text': 'Ответ не отправлен в HH: выберите «Ответить» на актуальном сообщении с капчей. Если оно устарело или потерялось — отправьте /captcha.'})
 
     async def _poll(self):
+        disconnect_streak = 0
         while True:
             try:
                 updates = await self._call('getUpdates', {
                     'offset': self._offset, 'timeout': 5, 'allowed_updates': '["message", "callback_query"]'})
+                disconnect_streak = 0
                 for update in updates or []:
                     # Consume once: replaying a human answer against a refreshed image is unsafe.
                     self._offset = update['update_id'] + 1
@@ -370,7 +376,17 @@ class TelegramCaptchaBot:
                         logger.warning('TG answer processing failed (%s); waiting for another human reply', type(exc).__name__)
             except asyncio.CancelledError:
                 raise
+            except aiohttp.ServerDisconnectedError:
+                disconnect_streak += 1
+                if disconnect_streak == 1:
+                    # Proxies/servers periodically recycle idle HTTP/1.1 keep-alive
+                    # sockets between long-polls; retry idempotent getUpdates once.
+                    continue
+                self.connected = False
+                logger.warning('TG polling failed (ServerDisconnectedError)')
+                await asyncio.sleep(3)
             except Exception as exc:
+                disconnect_streak = 0
                 self.connected = False
                 logger.warning('TG polling failed (%s)', type(exc).__name__)
                 await asyncio.sleep(3)

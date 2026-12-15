@@ -83,10 +83,14 @@ def fetch_hh_vacancies(acc: dict, text: str, area_id=113, per_page: int = 20,
                 "url": f"https://hh.ru/vacancy/{vid}",
                 "alternate_url": f"https://hh.ru/vacancy/{vid}",
             }
+            if sv.get("country_id"):
+                item["country_id"] = sv["country_id"]
             if sv.get("professional_roles"):
                 item["professional_roles"] = sv["professional_roles"]
             if sv.get("work_format"):
                 item["work_format"] = sv["work_format"]
+            if sv.get("schedule"):
+                item["schedule"] = sv["schedule"]
             out.append(item)
         if not ids:
             break
@@ -299,6 +303,67 @@ def extract_search_query(url: str) -> str:
     return "Поиск"
 
 
+def _extract_ssr_roles(v: dict) -> list[dict]:
+    """Normalize HH API `professional_roles` and SSR `professionalRoleIds`."""
+    raw = v.get("professionalRoles") or v.get("professional_roles")
+    out: list[dict] = []
+    seen: set[str] = set()
+    if isinstance(raw, list):
+        for item in raw:
+            rid = str(item.get("id") or item.get("@id") or "") if isinstance(item, dict) else str(item or "")
+            if rid and rid not in seen:
+                seen.add(rid)
+                out.append({"id": rid})
+    ssr_roles = v.get("professionalRoleIds")
+    if isinstance(ssr_roles, list):
+        for item in ssr_roles:
+            ids = item.get("professionalRoleId") if isinstance(item, dict) else item
+            if not isinstance(ids, list):
+                ids = [ids]
+            for raw_id in ids:
+                rid = str(raw_id or "").strip()
+                if rid and rid not in seen:
+                    seen.add(rid)
+                    out.append({"id": rid})
+    return out
+
+
+def _extract_ssr_work_formats(v: dict) -> list[dict]:
+    """Normalize HH API `work_format` and SSR `workFormats`."""
+    raw = v.get("workFormat") or v.get("work_format")
+    out: list[dict] = []
+    seen: set[str] = set()
+    if isinstance(raw, list):
+        for item in raw:
+            fid = str(item.get("id") or item.get("@id") or "") if isinstance(item, dict) else str(item or "")
+            if fid and fid not in seen:
+                seen.add(fid)
+                out.append({"id": fid})
+    ssr_wf = v.get("workFormats")
+    if isinstance(ssr_wf, list):
+        for item in ssr_wf:
+            elems = item.get("workFormatsElement") if isinstance(item, dict) else item
+            if not isinstance(elems, list):
+                elems = [elems]
+            for raw_id in elems:
+                fid = str(raw_id or "").strip()
+                if fid and fid not in seen:
+                    seen.add(fid)
+                    out.append({"id": fid})
+    return out
+
+
+def _ssr_country_from_area(area: dict) -> str:
+    """Extract root HH country ID from SSR `area.path` (e.g. '.113.232.1.' -> '113')."""
+    if not isinstance(area, dict):
+        return ""
+    path = str(area.get("path") or "").strip(".")
+    if not path:
+        return ""
+    first = path.split(".", 1)[0].strip()
+    return first if first.isdigit() else ""
+
+
 def parse_apply_strategy_meta(html: str) -> dict:
     """Из SSR JSON поисковой выдачи достаём apply-стратегические поля по
     каждой вакансии: {vacancy_id: {accept_auto_response, chat_write_possibility, hr_online}}.
@@ -335,20 +400,29 @@ def parse_apply_strategy_meta(html: str) -> dict:
             ar = (v.get("autoResponse") or {})
             em = (v.get("employerManager") or {})
             area = v.get("area") or {}
+            area_id = str(area.get("id") or area.get("@id") or "") if isinstance(area, dict) else ""
             entry = {
                 "accept_auto_response": bool(ar.get("acceptAutoResponse")) if "acceptAutoResponse" in ar else None,
                 "chat_write_possibility": v.get("chatWritePossibility", ""),
                 "response_letter_required": v.get("@responseLetterRequired"),
                 "hr_online": em.get("latestActivity", ""),
                 "hh_labels": _lab_for(vid),
-                "area_id": str(area.get("id") or "") if isinstance(area, dict) else "",
+                "area_id": area_id,
             }
-            roles = v.get("professionalRoles") or v.get("professional_roles")
-            if isinstance(roles, list) and roles:
+            country_id = _ssr_country_from_area(area)
+            if country_id:
+                entry["country_id"] = country_id
+            roles = _extract_ssr_roles(v)
+            if roles:
                 entry["professional_roles"] = roles
-            wf = v.get("workFormat") or v.get("work_format")
-            if isinstance(wf, list) and wf:
+            wf = _extract_ssr_work_formats(v)
+            if wf:
                 entry["work_format"] = wf
+            ws = v.get("schedule")
+            if isinstance(ws, dict) and ws.get("id"):
+                entry["schedule"] = ws
+            elif isinstance(v.get("@workSchedule"), str) and v["@workSchedule"].strip():
+                entry["schedule"] = {"id": v["@workSchedule"].strip()}
             out[vid] = entry
         # Также для вакансий с labels, но без полной meta (не в vacancies[]) —
         # хотя бы labels сохраним: DISCARD-фильтр пригодится по всем известным id.

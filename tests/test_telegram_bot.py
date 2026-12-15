@@ -77,3 +77,43 @@ def test_disabled(monkeypatch):
         assert await bot.push_challenge('cid', 'test', b'image') is None
         await bot.stop()
     asyncio.run(asyncio.wait_for(run(), 5))
+
+
+def test_poll_retries_single_keepalive_disconnect_without_dropping_connection(bot, monkeypatch):
+    import aiohttp
+
+    async def run():
+        bot.connected = True
+        sleep = AsyncMock()
+        monkeypatch.setattr('app.telegram_bot.asyncio.sleep', sleep)
+        bot._call = AsyncMock(side_effect=[
+            aiohttp.ServerDisconnectedError('keep-alive closed'),
+            [],
+            asyncio.CancelledError(),
+        ])
+        with pytest.raises(asyncio.CancelledError):
+            await bot._poll()
+        assert bot.connected is True
+        sleep.assert_not_awaited()
+        assert bot._call.await_count == 3
+
+    asyncio.run(asyncio.wait_for(run(), 5))
+
+
+def test_poll_marks_disconnected_on_consecutive_server_disconnects(bot, monkeypatch):
+    import aiohttp
+
+    async def run():
+        bot.connected = True
+        sleep = AsyncMock(side_effect=asyncio.CancelledError())
+        monkeypatch.setattr('app.telegram_bot.asyncio.sleep', sleep)
+        bot._call = AsyncMock(side_effect=[
+            aiohttp.ServerDisconnectedError('first'),
+            aiohttp.ServerDisconnectedError('second'),
+        ])
+        with pytest.raises(asyncio.CancelledError):
+            await bot._poll()
+        assert bot.connected is False
+        sleep.assert_awaited_once_with(3)
+
+    asyncio.run(asyncio.wait_for(run(), 5))
