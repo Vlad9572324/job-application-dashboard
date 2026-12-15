@@ -82,6 +82,19 @@ def test_count_updated_during_wait_blocks_dispatch_and_shows_limit(dispatch, cou
     bot._persist_pauses.assert_called_once()
 
 
+def test_changed_location_scope_blocks_dispatch(dispatch, monkeypatch):
+    bot, state = dispatch
+    state.vacancy_meta = {'a': {'country_id': '155'}}
+    assert bot._can_dispatch_apply(state, 'a')
+
+    monkeypatch.setattr(CONFIG, 'local_country_only', True)
+    monkeypatch.setattr(CONFIG, 'local_country_id', '155')
+    assert bot._can_dispatch_apply(state, 'a')
+
+    monkeypatch.setattr(CONFIG, 'local_country_id', '1')
+    assert not bot._can_dispatch_apply(state, 'a')
+
+
 def test_lowered_limit_recaps_ready_batch(dispatch, monkeypatch):
     bot, state = dispatch
     state.daily_sent = 98

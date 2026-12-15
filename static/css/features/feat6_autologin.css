@@ -9,21 +9,11 @@
   margin-top: 8px;
 }
 
-.feat6-btn {
-  color: var(--cyan, #4dd0e1);
-  border-color: var(--cyan, #4dd0e1);
-  white-space: nowrap;
-}
 
-.feat6-btn:hover:not(:disabled) {
-  color: var(--text, #eee);
-  border-color: var(--text, #eee);
-}
 
-.feat6-btn:disabled {
-  opacity: 0.55;
-  cursor: default;
-}
+
+
+
 
 .feat6-status {
   font-size: 11px;

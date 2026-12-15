@@ -62,8 +62,8 @@
           <label for="job-status-select" style="color:var(--dim)">Новый статус:</label>
           <select id="job-status-select" class="apply-input" disabled
             style="font-size:12px;padding:4px 8px;min-width:220px"></select>
-          <button id="job-status-apply" type="button" class="btn-sm" disabled
-            style="font-size:12px;padding:4px 12px">Применить</button>
+          <button id="job-status-apply" type="button" class="btn-sm btn btn-outline-secondary" disabled
+            >Применить</button>
         </div>
         <div id="job-status-result" style="min-height:16px" aria-live="polite"></div>
       </div>`;

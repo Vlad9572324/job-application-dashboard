@@ -54,14 +54,13 @@ function skillsRenderMethodItem(m) {
   const quiz = m.kak_dela_quiz || {};
   const availability = (m.availability && m.availability.status) || '';
   const skillId = obj.id !== undefined && obj.id !== null ? obj.id : '';
-  return `<div class="skill-verify-item" data-skill-id="${skillsEsc(skillId)}"
-      style="padding:8px 10px;border:1px solid var(--border,#2c2f3a);border-radius:8px;margin-bottom:6px;cursor:pointer">
-    <div class="skill-verify-name" style="font-weight:600">${skillsEsc(m.name || '')}</div>
-    <div class="skill-verify-meta" style="font-size:12px;color:var(--dim,#8a8f9d)">
+  return `<button type="button" class="skill-verify-item btn btn-outline-secondary w-100 d-block text-start mb-2" data-skill-id="${skillsEsc(skillId)}">
+    <span class="skill-verify-name d-block" style="font-weight:600">${skillsEsc(m.name || '')}</span>
+    <span class="skill-verify-meta d-block" style="font-size:12px;color:var(--dim,#8a8f9d)">
       ${skillsEsc(obj.name || '')}${level} · вопросов: ${skillsEsc(quiz.task_number ?? '?')} ·
       ~${skillsEsc(quiz.estimated_time ?? '?')} сек · ${skillsEsc(availability)}
-    </div>
-  </div>`;
+    </span>
+  </button>`;
 }
 
 function skillsRenderSkillItem(s) {
@@ -206,7 +205,7 @@ function initSkillsPanel() {
   root.innerHTML = `
     <div class="skills-controls" style="display:flex;gap:8px;align-items:center;margin-bottom:10px">
       <select id="skills-account" class="apply-input" style="flex:1"></select>
-      <button id="skills-load" type="button">🎓 Загрузить</button>
+      <button class="btn btn-sm btn-outline-secondary" id="skills-load" type="button">🎓 Загрузить</button>
     </div>
     <div id="skills-list"></div>
     <div id="skills-modal" style="position:fixed;display:none;left:0;top:0;right:0;bottom:0;
@@ -214,7 +213,7 @@ function initSkillsPanel() {
       <div id="skills-modal-body" style="position:relative;margin:8vh auto;max-width:560px;
           max-height:80vh;overflow:auto;background:var(--panel,#1c1e26);
           border:1px solid var(--border,#2c2f3a);border-radius:10px;padding:16px">
-        <button id="skills-modal-close" type="button"
+        <button class="btn btn-sm btn-outline-secondary" id="skills-modal-close" type="button"
             style="position:absolute;top:8px;right:8px">✕</button>
         <div id="skills-modal-content"></div>
       </div>

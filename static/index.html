@@ -5,7 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Панель откликов</title>
 <link rel="stylesheet" href="/static/css/style.css?v=captcha-history-1">
-<link rel="stylesheet" href="/static/css/theme-autoclicker.css">
 <!-- UI integrations (feat1..feat8) -->
 <link rel="stylesheet" href="/static/css/features/feat1_hr_badge.css">
 <link rel="stylesheet" href="/static/css/features/feat2_preflight.css">
@@ -15,13 +14,15 @@
 <link rel="stylesheet" href="/static/css/features/feat6_autologin.css">
 <link rel="stylesheet" href="/static/css/features/feat7_mode.css">
 <link rel="stylesheet" href="/static/css/features/feat8_ws_toggle.css">
+<link rel="stylesheet" href="/static/vendor/tabler/tabler.min.css?v=1.5.1">
+<link rel="stylesheet" href="/static/css/tabler-adapter.css?v=3">
 </head>
-<body>
+<body class="layout-fluid">
 
 <!-- Header -->
-<div id="header">
+<header id="header" class="navbar navbar-expand-md border-bottom sticky-top">
   <div id="conn-dot" title="WebSocket connection"></div>
-  <h1>Панель откликов</h1>
+  <h1 class="navbar-brand mb-0">Панель откликов</h1>
   <div style="color:var(--dim);font-size:11px">
     🔍 <span id="global-found">0</span> <span data-i18n="hdr_found">найдено</span> &nbsp;
     ✅ <span id="global-sent">0</span> <span data-i18n="hdr_replies">откликов</span>
@@ -37,28 +38,29 @@
   </div>
   <div id="uptime">⏱ 00:00</div>
   <div id="dbg-err" style="display:none;color:#f85149;font-size:11px;max-width:400px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></div>
-  <button id="lang-btn" onclick="toggleLang()" style="padding:4px 10px;border:1px solid var(--border);background:var(--bg-card2);color:var(--dim);cursor:pointer;border-radius:4px;font-family:inherit;font-size:11px" title="Switch language">RU</button>
-  <button id="pause-btn" onclick="sendCmd({type:'pause_toggle'})">⏸ Пауза</button>
-  <span id="apply-mode-badge" style="padding:3px 8px;border-radius:4px;font-size:10px;font-weight:600;cursor:pointer" onclick="sendCmd({type:'set_config',key:'use_oauth_apply',value:!State.lastSnapshot?.config?.use_oauth_apply})" title="Клик — переключить метод откликов"></span>
-  <span id="reviews-to-rate-badge" style="display:none;padding:3px 8px;border-radius:4px;font-size:10px;font-weight:600;cursor:pointer;background:rgba(255,180,0,0.12);border:1px solid var(--yellow);color:var(--yellow)" title="Работодатели, которых можно оценить (mobile /employer_reviews/employers_to_rate)"></span>
-</div>
+  <button type="button" id="lang-btn" class="btn btn-sm btn-outline-secondary" onclick="toggleLang()" title="Switch language">RU</button>
+  <button id="theme-btn" class="btn btn-sm btn-outline-secondary" type="button" title="Переключить тему"></button>
+  <button type="button" id="pause-btn" class="btn btn-sm btn-outline-warning" onclick="sendCmd({type:'pause_toggle'})">⏸ Пауза</button>
+  <button class="btn btn-sm btn-outline-info" type="button" id="apply-mode-badge" onclick="sendCmd({type:'set_config',key:'use_oauth_apply',value:!State.lastSnapshot?.config?.use_oauth_apply})" title="Клик — переключить метод откликов"></button>
+  <button class="btn btn-sm btn-outline-secondary" type="button" id="reviews-to-rate-badge" style="display:none" title="Работодатели, которых можно оценить (mobile /employer_reviews/employers_to_rate)"></button>
+</header>
 <div id="independent-notice" data-i18n="independent_notice">Неофициальный инструмент для работы с hh.ru. Проект не связан с ООО «Хэдхантер» и не одобрен им.</div>
 
 <!-- Tabs -->
-<div id="tabs">
-  <div class="tab active" data-tab="main" data-i18n="tab_main">📊 Главная</div>
-  <div class="tab" data-tab="log" data-i18n="tab_log">📜 Лог</div>
-  <div class="tab" data-tab="applied" data-i18n="tab_applied">✅ Отклики</div>
-  <div class="tab" data-tab="tests" data-i18n="tab_tests">🧪 Тесты</div>
-  <div class="tab" data-tab="questionnaire-history" data-i18n="tab_questionnaire_history">🧾 История тестовых откликов</div>
-  <div class="tab" data-tab="db" data-i18n="tab_db">📂 База</div>
-  <div class="tab" data-tab="hh" data-i18n="tab_hh">🎯 Статус аккаунта</div>
-  <div class="tab" data-tab="views" data-i18n="tab_views">👁️ Просмотры</div>
-  <div class="tab" data-tab="apply" data-i18n="tab_apply">🚀 Отклик</div>
-  <div class="tab" data-tab="llm" data-i18n="tab_llm">🤖 LLM Ответы</div>
-  <div class="tab" data-tab="hedi">🤖 Помощник</div>
-  <div class="tab" data-tab="settings" data-i18n="tab_settings">⚙️ Настройки</div>
-</div>
+<nav id="tabs" class="nav nav-tabs px-3" aria-label="Разделы панели">
+  <button type="button" class="tab nav-link active" data-tab="main" data-i18n="tab_main">📊 Главная</button>
+  <button type="button" class="tab nav-link" data-tab="log" data-i18n="tab_log">📜 Лог</button>
+  <button type="button" class="tab nav-link" data-tab="applied" data-i18n="tab_applied">✅ Отклики</button>
+  <button type="button" class="tab nav-link" data-tab="tests" data-i18n="tab_tests">🧪 Тесты</button>
+  <button type="button" class="tab nav-link" data-tab="questionnaire-history" data-i18n="tab_questionnaire_history">🧾 История тестовых откликов</button>
+  <button type="button" class="tab nav-link" data-tab="db" data-i18n="tab_db">📂 База</button>
+  <button type="button" class="tab nav-link" data-tab="hh" data-i18n="tab_hh">🎯 Статус аккаунта</button>
+  <button type="button" class="tab nav-link" data-tab="views" data-i18n="tab_views">👁️ Просмотры</button>
+  <button type="button" class="tab nav-link" data-tab="apply" data-i18n="tab_apply">🚀 Отклик</button>
+  <button type="button" class="tab nav-link" data-tab="llm" data-i18n="tab_llm">🤖 LLM Ответы</button>
+  <button type="button" class="tab nav-link" data-tab="hedi">🤖 Помощник</button>
+  <button type="button" class="tab nav-link" data-tab="settings" data-i18n="tab_settings">⚙️ Настройки</button>
+</nav>
 
 <!-- Main Tab -->
 <div id="panel-main" class="panel active">
@@ -122,11 +124,11 @@
     <select id="log-acc-filter" class="apply-input" style="font-size:11px;padding:3px 6px" onchange="renderLog(State.lastSnapshot)">
       <option value="" data-i18n="log_all_accs">Все аккаунты</option>
     </select>
-    <button class="log-level-btn active" data-level="" onclick="logSetLevel(this,'')" data-i18n="log_all">Все</button>
-    <button class="log-level-btn ok"   data-level="success" onclick="logSetLevel(this,'success')">✅</button>
-    <button class="log-level-btn warn" data-level="warning" onclick="logSetLevel(this,'warning')">⚠️</button>
-    <button class="log-level-btn err"  data-level="error"   onclick="logSetLevel(this,'error')">❌</button>
-    <button class="log-level-btn"      data-level="info"    onclick="logSetLevel(this,'info')">ℹ️</button>
+    <button type="button" class="log-level-btn active btn btn-sm btn-outline-secondary" data-level="" onclick="logSetLevel(this,'')" data-i18n="log_all">Все</button>
+    <button type="button" class="log-level-btn ok btn btn-sm btn-outline-secondary"   data-level="success" onclick="logSetLevel(this,'success')">✅</button>
+    <button type="button" class="log-level-btn warn btn btn-sm btn-outline-secondary" data-level="warning" onclick="logSetLevel(this,'warning')">⚠️</button>
+    <button type="button" class="log-level-btn err btn btn-sm btn-outline-secondary"  data-level="error"   onclick="logSetLevel(this,'error')">❌</button>
+    <button type="button" class="log-level-btn btn btn-sm btn-outline-secondary"      data-level="info"    onclick="logSetLevel(this,'info')">ℹ️</button>
     <span id="log-count" style="font-size:11px;color:var(--dim);margin-left:auto"></span>
   </div>
   <div id="log-panel" style="padding:16px">
@@ -139,8 +141,8 @@
   <div class="applied-header">
     <div style="font-size:14px;font-weight:700"><span data-i18n="applied_title">✅ Отклики</span> <span id="applied-count" class="c-green"></span></div>
     <div style="display:flex;gap:6px">
-      <button class="btn-refresh" onclick="exportAppliedCSV()">⬇️ CSV</button>
-      <button class="btn-refresh" onclick="loadApplied(true)">↻ Обновить</button>
+      <button type="button" class="btn-refresh btn btn-sm btn-outline-secondary" onclick="exportAppliedCSV()">⬇️ CSV</button>
+      <button type="button" class="btn-refresh btn btn-sm btn-outline-secondary" onclick="loadApplied(true)">↻ Обновить</button>
     </div>
   </div>
   <div class="applied-filters">
@@ -157,16 +159,16 @@
   <div id="applied-panel">
     <table class="applied-table">
       <thead><tr>
-        <th class="sort-th" onclick="appliedSort('at')" data-i18n="col_date">Дата <span class="sort-arrow">↕</span></th>
-        <th class="sort-th" onclick="appliedSort('account')" data-i18n="col_account">Аккаунт <span class="sort-arrow">↕</span></th>
-        <th class="sort-th" onclick="appliedSort('title')" data-i18n="col_vacancy">Вакансия <span class="sort-arrow">↕</span></th>
-        <th class="sort-th" onclick="appliedSort('company')" data-i18n="col_company">Компания <span class="sort-arrow">↕</span></th>
-        <th class="sort-th" onclick="appliedSort('salary_from')" data-i18n="col_salary">Зарплата <span class="sort-arrow">↕</span></th>
+        <th class="sort-th"><button type="button" class="btn btn-sm btn-ghost-secondary" onclick="appliedSort('at')" data-i18n="col_date">Дата <span class="sort-arrow">↕</span></button></th>
+        <th class="sort-th"><button type="button" class="btn btn-sm btn-ghost-secondary" onclick="appliedSort('account')" data-i18n="col_account">Аккаунт <span class="sort-arrow">↕</span></button></th>
+        <th class="sort-th"><button type="button" class="btn btn-sm btn-ghost-secondary" onclick="appliedSort('title')" data-i18n="col_vacancy">Вакансия <span class="sort-arrow">↕</span></button></th>
+        <th class="sort-th"><button type="button" class="btn btn-sm btn-ghost-secondary" onclick="appliedSort('company')" data-i18n="col_company">Компания <span class="sort-arrow">↕</span></button></th>
+        <th class="sort-th"><button type="button" class="btn btn-sm btn-ghost-secondary" onclick="appliedSort('salary_from')" data-i18n="col_salary">Зарплата <span class="sort-arrow">↕</span></button></th>
       </tr></thead>
       <tbody id="applied-tbody"></tbody>
     </table>
     <div id="applied-loadmore" style="display:none;text-align:center;padding:12px">
-      <button class="btn-refresh" onclick="appliedShowMore()" data-i18n="btn_show_more">Показать ещё</button>
+      <button type="button" class="btn-refresh btn btn-sm btn-outline-secondary" onclick="appliedShowMore()" data-i18n="btn_show_more">Показать ещё</button>
       <span id="applied-shown" class="c-dim" style="font-size:11px;margin-left:8px"></span>
     </div>
   </div>
@@ -176,7 +178,7 @@
 <div id="panel-tests" class="panel">
   <div class="applied-header">
     <div style="font-size:14px;font-weight:700"><span data-i18n="tests_title">🧪 Вакансии с тестами</span> <span id="tests-count" class="c-magenta"></span></div>
-    <button class="btn-refresh" onclick="loadTests()">↻ Обновить</button>
+    <button type="button" class="btn-refresh btn btn-sm btn-outline-secondary" onclick="loadTests()">↻ Обновить</button>
   </div>
   <div id="tests-panel">
     <table class="applied-table">
@@ -231,8 +233,8 @@
   <div class="applied-header">
     <div style="font-size:14px;font-weight:700"><span data-i18n="db_title">📂 База вакансий</span> <span id="db-count" class="c-dim"></span></div>
     <div style="display:flex;gap:6px">
-      <button class="btn-refresh" onclick="exportDbCSV()">⬇️ CSV</button>
-      <button class="btn-refresh" onclick="loadDB(true)">↻ Обновить</button>
+      <button type="button" class="btn-refresh btn btn-sm btn-outline-secondary" onclick="exportDbCSV()">⬇️ CSV</button>
+      <button type="button" class="btn-refresh btn btn-sm btn-outline-secondary" onclick="loadDB(true)">↻ Обновить</button>
     </div>
   </div>
   <div class="applied-filters">
@@ -251,17 +253,17 @@
   <div id="db-panel" style="max-height:calc(100vh - 220px);overflow-y:auto">
     <table class="applied-table">
       <thead><tr>
-        <th class="sort-th" onclick="dbSort('status')" data-i18n="col_status">Статус <span class="sort-arrow">↕</span></th>
-        <th class="sort-th" onclick="dbSort('at')" data-i18n="col_date">Дата <span class="sort-arrow">↕</span></th>
-        <th class="sort-th" onclick="dbSort('title')" data-i18n="col_vacancy">Вакансия <span class="sort-arrow">↕</span></th>
-        <th class="sort-th" onclick="dbSort('company')" data-i18n="col_company">Компания <span class="sort-arrow">↕</span></th>
+        <th class="sort-th"><button type="button" class="btn btn-sm btn-ghost-secondary" onclick="dbSort('status')" data-i18n="col_status">Статус <span class="sort-arrow">↕</span></button></th>
+        <th class="sort-th"><button type="button" class="btn btn-sm btn-ghost-secondary" onclick="dbSort('at')" data-i18n="col_date">Дата <span class="sort-arrow">↕</span></button></th>
+        <th class="sort-th"><button type="button" class="btn btn-sm btn-ghost-secondary" onclick="dbSort('title')" data-i18n="col_vacancy">Вакансия <span class="sort-arrow">↕</span></button></th>
+        <th class="sort-th"><button type="button" class="btn btn-sm btn-ghost-secondary" onclick="dbSort('company')" data-i18n="col_company">Компания <span class="sort-arrow">↕</span></button></th>
         <th data-i18n="col_accounts">Аккаунты</th>
         <th style="width:36px"></th>
       </tr></thead>
       <tbody id="db-tbody"></tbody>
     </table>
     <div id="db-loadmore" style="display:none;text-align:center;padding:12px">
-      <button class="btn-refresh" onclick="dbShowMore()" data-i18n="btn_show_more">Показать ещё</button>
+      <button type="button" class="btn-refresh btn btn-sm btn-outline-secondary" onclick="dbShowMore()" data-i18n="btn_show_more">Показать ещё</button>
       <span id="db-shown" class="c-dim" style="font-size:11px;margin-left:8px"></span>
     </div>
   </div>
@@ -281,7 +283,7 @@
     <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px">
       <div style="font-size:15px;font-weight:700;color:var(--cyan)">🔍 Аудит резюме</div>
       <select id="audit-acc-sel" class="apply-input" style="font-size:11px;padding:3px 8px"></select>
-      <button class="btn-sm" onclick="runResumeAudit(this)">Проверить</button>
+      <button type="button" class="btn-sm btn btn-outline-secondary" onclick="runResumeAudit(this)">Проверить</button>
       <span id="audit-status" style="font-size:11px;color:var(--dim)"></span>
     </div>
     <div style="margin-bottom:12px">
@@ -293,7 +295,7 @@
     <div style="margin-top:16px;border-top:1px solid var(--border);padding-top:12px">
       <div style="display:flex;align-items:center;gap:12px;margin-bottom:8px">
         <div style="font-size:14px;font-weight:700;color:var(--yellow)">🔥 Горячие лиды</div>
-        <button class="btn-sm" onclick="loadHotLeads(this)">Загрузить</button>
+        <button type="button" class="btn-sm btn btn-outline-secondary" onclick="loadHotLeads(this)">Загрузить</button>
         <span id="leads-status" style="font-size:11px;color:var(--dim)"></span>
       </div>
       <div id="leads-result" style="display:none"></div>
@@ -302,7 +304,7 @@
     <div style="margin-top:16px;border-top:1px solid var(--border);padding-top:12px">
       <div style="display:flex;align-items:center;gap:12px;margin-bottom:8px">
         <div style="font-size:14px;font-weight:700;color:var(--cyan)">📇 Контакты HR</div>
-        <button class="btn-sm" onclick="loadHrContacts(this)">Загрузить</button>
+        <button type="button" class="btn-sm btn btn-outline-secondary" onclick="loadHrContacts(this)">Загрузить</button>
         <span id="contacts-status" style="font-size:11px;color:var(--dim)"></span>
       </div>
       <div id="contacts-result" style="display:none"></div>
@@ -311,7 +313,7 @@
     <div style="margin-top:16px;border-top:1px solid var(--border);padding-top:12px">
       <div style="display:flex;align-items:center;gap:12px;margin-bottom:8px">
         <div style="font-size:14px;font-weight:700;color:var(--magenta)">🔔 Можно напомнить</div>
-        <button class="btn-sm" onclick="loadRemindable(this)">Проверить</button>
+        <button type="button" class="btn-sm btn btn-outline-secondary" onclick="loadRemindable(this)">Проверить</button>
         <span id="remindable-status" style="font-size:11px;color:var(--dim)"></span>
       </div>
       <div id="remindable-result" style="display:none"></div>
@@ -320,8 +322,8 @@
     <div style="margin-top:16px;border-top:1px solid var(--border);padding-top:12px">
       <div style="display:flex;align-items:center;gap:12px;margin-bottom:8px;flex-wrap:wrap">
         <div style="font-size:14px;font-weight:700;color:var(--green)">🔑 OAuth API</div>
-        <button class="btn-sm" onclick="oauthGetToken(this)">Получить токен</button>
-        <button class="btn-sm" style="color:var(--cyan);border-color:var(--cyan)" onclick="oauthTouch(this)">🚀 Поднять резюме</button>
+        <button type="button" class="btn-sm btn btn-outline-secondary" onclick="oauthGetToken(this)">Получить токен</button>
+        <button type="button" class="btn-sm btn btn-outline-secondary"  onclick="oauthTouch(this)">🚀 Поднять резюме</button>
         <span id="oauth-status" style="font-size:11px;color:var(--dim)"></span>
       </div>
     </div>
@@ -329,7 +331,7 @@
     <div style="margin-top:16px;border-top:1px solid var(--border);padding-top:12px">
       <div style="display:flex;align-items:center;gap:12px;margin-bottom:8px">
         <div style="font-size:14px;font-weight:700;color:var(--magenta)">📋 Резюме аккаунта</div>
-        <button class="btn-sm" onclick="loadAllResumes(this)">Загрузить</button>
+        <button type="button" class="btn-sm btn btn-outline-secondary" onclick="loadAllResumes(this)">Загрузить</button>
         <span id="resumes-status" style="font-size:11px;color:var(--dim)"></span>
       </div>
       <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px;flex-wrap:wrap">
@@ -343,7 +345,7 @@
           <option value="DevOps инженер">DevOps инженер (конкуренция 23.9)</option>
         </select>
         <input id="clone-title" class="apply-input" type="text" style="font-size:11px;flex:1;max-width:250px" placeholder="или свой заголовок...">
-        <button class="btn-sm" style="color:var(--green);border-color:var(--green)" onclick="cloneResume(this)">＋ Клонировать</button>
+        <button type="button" class="btn-sm btn btn-outline-secondary"  onclick="cloneResume(this)">＋ Клонировать</button>
       </div>
       <div id="resumes-result" style="display:none"></div>
     </div>
@@ -379,8 +381,8 @@
           onchange="applyPickTemplate(this.value)">
           <option value="" data-i18n="apply_tpl_ph">— выбрать шаблон —</option>
         </select>
-        <button class="apply-btn-secondary" onclick="document.getElementById('apply-letter').value=''"
-          style="white-space:nowrap;padding:6px 10px" data-i18n="apply_btn_clear">✕ Очистить</button>
+        <button type="button" class="apply-btn-secondary btn btn-sm btn-outline-secondary" onclick="document.getElementById('apply-letter').value=''"
+          style="white-space:nowrap" data-i18n="apply_btn_clear">✕ Очистить</button>
       </div>
     </div>
     <div class="apply-row">
@@ -390,7 +392,7 @@
     </div>
 
     <div>
-      <button class="apply-btn" onclick="applyCheck()" data-i18n="apply_btn_check">🔍 Проверить / Откликнуться</button>
+      <button type="button" class="apply-btn btn btn-sm btn-primary" onclick="applyCheck()" data-i18n="apply_btn_check">🔍 Проверить / Откликнуться</button>
     </div>
 
     <div id="apply-result" style="display:none"></div>
@@ -402,8 +404,8 @@
 <div id="panel-llm" class="panel" style="padding:16px">
   <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px;flex-wrap:wrap">
     <div style="font-size:15px;font-weight:700">🤖 LLM Авто-ответы</div>
-    <button id="llm-global-toggle-btn" onclick="llmGlobalToggle(this)"
-      style="padding:4px 14px;border-radius:4px;border:1px solid var(--dim);background:transparent;cursor:pointer;font-size:12px;color:var(--dim)">
+    <button type="button" class="btn btn-sm btn-outline-secondary" id="llm-global-toggle-btn" onclick="llmGlobalToggle(this)"
+      >
       ⏸ ВЫКЛ
     </button>
     <select id="llm-log-acc-filter" class="apply-input" style="font-size:11px;padding:3px 6px" onchange="llmInterviewsLoad()">
@@ -427,9 +429,9 @@
       <option value="employer">🔤 По работодателю A-Z</option>
     </select>
     <input id="llm-log-search" class="apply-input" type="text" placeholder="🔍 текст: компания / вакансия / сообщение" style="font-size:11px;padding:3px 6px;min-width:220px" oninput="llmInterviewsRender()">
-    <button class="btn-sm" onclick="llmInterviewsLoad()">↻ Обновить</button>
-    <button class="btn-sm" onclick="llmRunNow(this)" style="background:var(--cyan);color:#000;border-color:var(--cyan)">▶ Запустить сейчас</button>
-    <button class="btn-sm" onclick="llmResetReplied(this)" title="Очистить историю «уже отвечали» — бот повторно обработает все чаты">🔄 Сбросить историю</button>
+    <button type="button" class="btn-sm btn btn-outline-secondary" onclick="llmInterviewsLoad()">↻ Обновить</button>
+    <button type="button" class="btn-sm btn btn-outline-secondary" onclick="llmRunNow(this)" >▶ Запустить сейчас</button>
+    <button type="button" class="btn-sm btn btn-outline-secondary" onclick="llmResetReplied(this)" title="Очистить историю «уже отвечали» — бот повторно обработает все чаты">🔄 Сбросить историю</button>
     <span id="llm-log-count" style="font-size:11px;color:var(--dim);margin-left:auto"></span>
   </div>
   <!-- LLM Status bar -->
@@ -530,7 +532,7 @@
         <select id="hedi-account" class="apply-input" onchange="hediSelectAccount(this.value)">
           <option value="">Выберите аккаунт</option>
         </select>
-        <button class="btn-refresh" type="button" onclick="hediLoadHistory(true)">🔄 Обновить историю</button>
+        <button class="btn-refresh btn btn-sm btn-outline-secondary" type="button" onclick="hediLoadHistory(true)">🔄 Обновить историю</button>
       </div>
     </div>
     <div id="hedi-status" class="hedi-status">Выберите mobile-аккаунт для начала чата.</div>
@@ -538,7 +540,7 @@
     <div class="hedi-compose">
       <textarea id="hedi-input" class="apply-input" rows="3" maxlength="4000"
         placeholder="Напишите сообщение…"></textarea>
-      <button id="hedi-send" type="button" onclick="hediSendMessage()">Отправить</button>
+      <button class="btn btn-sm btn-outline-secondary" id="hedi-send" type="button" onclick="hediSendMessage()">Отправить</button>
     </div>
   </div>
 </div>
@@ -628,8 +630,8 @@
           <label style="font-size:11px;color:var(--dim);white-space:nowrap">URL прокси:</label>
           <input type="text" id="proxy-url-input" class="apply-input" style="flex:1;min-width:280px;font-family:monospace;font-size:11px"
                  placeholder="socks5h://host:1080 или http://user:pass@host:8080 (пусто = напрямую)">
-          <button class="btn-sm" onclick="proxySave(this)" style="background:var(--green);color:#000;border-color:var(--green)">💾 Применить</button>
-          <button class="btn-sm" onclick="proxyCheck(this)">↻ Проверить</button>
+          <button type="button" class="btn-sm btn btn-outline-secondary" onclick="proxySave(this)" >💾 Применить</button>
+          <button type="button" class="btn-sm btn btn-outline-secondary" onclick="proxyCheck(this)">↻ Проверить</button>
         </div>
         <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;padding:8px 10px;background:var(--bg-card);border:1px solid var(--border);border-radius:6px">
           <span style="color:var(--dim)">Активный прокси:</span>
@@ -653,19 +655,19 @@
           OAuth-токены сохраняются для каждого найденного резюме.
         </div>
         <div style="display:flex;gap:0;margin-bottom:10px;border:1px solid var(--border);border-radius:5px;overflow:hidden;width:fit-content">
-          <button id="ma-type-email" class="btn-sm" onclick="mobileAuthType('email')">Email</button>
-          <button id="ma-type-phone" class="btn-sm" onclick="mobileAuthType('phone')">Телефон</button>
+          <button type="button" id="ma-type-email" class="btn-sm btn btn-outline-secondary" onclick="mobileAuthType('email')">Email</button>
+          <button type="button" id="ma-type-phone" class="btn-sm btn btn-outline-secondary" onclick="mobileAuthType('phone')">Телефон</button>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
           <input id="ma-login" class="apply-input" type="email" style="min-width:280px" autocomplete="username" placeholder="name@example.com">
-          <button id="ma-request" class="apply-btn" onclick="mobileAuthRequestCode(this)">Отправить код</button>
+          <button type="button" id="ma-request" class="apply-btn btn btn-sm btn-primary" onclick="mobileAuthRequestCode(this)">Отправить код</button>
           <span id="ma-request-timer" style="color:var(--dim)"></span>
         </div>
         <div id="ma-code-row" style="display:none;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px">
           <input id="ma-code" class="apply-input" style="width:180px" inputmode="numeric" autocomplete="one-time-code" placeholder="Код из SMS / письма">
-          <button class="apply-btn" onclick="mobileAuthVerify(this)">Подтвердить</button>
-          <button class="btn-sm" onclick="mobileAuthRequestCode(this)">Отправить повторно</button>
-          <button class="btn-sm" onclick="mobileAuthLogout()">Выйти / сбросить</button>
+          <button type="button" class="apply-btn btn btn-sm btn-primary" onclick="mobileAuthVerify(this)">Подтвердить</button>
+          <button type="button" class="btn-sm btn btn-outline-secondary" onclick="mobileAuthRequestCode(this)">Отправить повторно</button>
+          <button type="button" class="btn-sm btn btn-outline-secondary" onclick="mobileAuthLogout()">Выйти / сбросить</button>
         </div>
         <div id="ma-status" style="margin-top:8px;color:var(--dim);white-space:pre-wrap"></div>
 
@@ -679,10 +681,10 @@
             </div>
             <div style="margin-top:8px;color:var(--dim)">Приоритет: <code>web → environment → file → default</code>. Источник показан рядом с каждым полем.</div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
-              <button class="apply-btn" onclick="mobileAuthSaveSettings(this)">💾 Сохранить настройки</button>
-              <button class="btn-sm" onclick="mobileAuthValidate(this)">✓ Проверить настройки</button>
-              <button class="btn-sm" onclick="mobileAuthNewUuid()">↻ Новый UUID</button>
-              <button class="btn-sm" onclick="mobileAuthResetSettings()">Восстановить значения по умолчанию</button>
+              <button type="button" class="apply-btn btn btn-sm btn-primary" onclick="mobileAuthSaveSettings(this)">💾 Сохранить настройки</button>
+              <button type="button" class="btn-sm btn btn-outline-secondary" onclick="mobileAuthValidate(this)">✓ Проверить настройки</button>
+              <button type="button" class="btn-sm btn btn-outline-secondary" onclick="mobileAuthNewUuid()">↻ Новый UUID</button>
+              <button type="button" class="btn-sm btn btn-outline-secondary" onclick="mobileAuthResetSettings()">Восстановить значения по умолчанию</button>
             </div>
             <div id="ma-config-status" style="margin-top:8px;color:var(--dim)"></div>
           </div>
@@ -701,10 +703,10 @@
 
           <!-- Mode toggle -->
           <div style="display:flex;gap:0;margin-bottom:14px;border:1px solid var(--border);border-radius:5px;overflow:hidden;width:fit-content">
-            <button id="sess-mode-curl" onclick="sessSetMode('curl')"
-              style="padding:5px 14px;font-size:11px;background:var(--cyan);color:#000;border:none;cursor:pointer;font-family:inherit" data-i18n="sess_mode_curl">cURL / строка</button>
-            <button id="sess-mode-manual" onclick="sessSetMode('manual')"
-              style="padding:5px 14px;font-size:11px;background:transparent;color:var(--dim);border:none;cursor:pointer;font-family:inherit" data-i18n="sess_mode_manual">Вручную</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" id="sess-mode-curl" onclick="sessSetMode('curl')"
+               data-i18n="sess_mode_curl">cURL / строка</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" id="sess-mode-manual" onclick="sessSetMode('manual')"
+               data-i18n="sess_mode_manual">Вручную</button>
           </div>
 
           <!-- Mode: cURL -->
@@ -757,7 +759,7 @@
               placeholder="Если пусто — попытаемся найти из совпадающего аккаунта или оставим пустым"></textarea>
           </div>
           <div style="display:flex;gap:8px;margin-top:8px;align-items:center">
-            <button class="apply-btn" onclick="sessionAdd()" data-i18n="btn_connect">🔗 Подключить сессию</button>
+            <button type="button" class="apply-btn btn btn-sm btn-primary" onclick="sessionAdd()" data-i18n="btn_connect">🔗 Подключить сессию</button>
             <span id="session-status" style="font-size:12px;color:var(--dim)"></span>
           </div>
         </div>
@@ -789,7 +791,7 @@
           <span style="color:var(--dim)">Глобальный флаг <code>use_websocket_realtime</code>:</span>
           <span id="ws-global-flag" style="font-weight:600;color:var(--dim)">—</span>
           <span id="ws-global-hint" style="font-size:11px;color:var(--dim)"></span>
-          <button class="btn-sm" style="margin-left:auto" onclick="wsRefresh(this)">↻ Обновить</button>
+          <button type="button" class="btn-sm btn btn-outline-secondary" style="margin-left:auto" onclick="wsRefresh(this)">↻ Обновить</button>
           <span id="ws-refresh-st" style="font-size:11px;color:var(--dim)"></span>
         </div>
         <div id="ws-acc-list"></div>
@@ -804,7 +806,7 @@
       <summary class="q-section-title" data-i18n="settings_title">⚙️ Параметры бота</summary>
       <div class="q-section-body">
         <div class="settings-grid" id="settings-grid"></div>
-        <button id="settings-apply" onclick="applySettings()" data-i18n="btn_apply_settings">✅ Применить</button>
+        <button type="button" class="btn btn-sm btn-outline-secondary" id="settings-apply" onclick="applySettings()" data-i18n="btn_apply_settings">✅ Применить</button>
         <div id="settings-status"></div>
         <div style="margin-top:10px;padding:10px 12px;background:var(--bg-card2);border:1px solid var(--border);border-radius:6px;font-size:12px;display:grid;gap:4px">
           <div><b>LLM provider:</b> <span id="llm-diag-provider">—</span></div>
@@ -823,8 +825,8 @@
           В bundle нет куков, токенов или содержимого писем — только метаданные и HTTP-ошибки.
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px">
-          <button class="btn-sm" onclick="diagCopy(this)">📋 Скопировать</button>
-          <button class="btn-sm" onclick="diagDownload(this)">💾 Скачать .txt</button>
+          <button type="button" class="btn-sm btn btn-outline-secondary" onclick="diagCopy(this)">📋 Скопировать</button>
+          <button type="button" class="btn-sm btn btn-outline-secondary" onclick="diagDownload(this)">💾 Скачать .txt</button>
           <span id="diag-status" style="font-size:11px;color:var(--dim)"></span>
         </div>
         <textarea id="diag-textarea" readonly style="width:100%;height:220px;font-family:monospace;font-size:10px;background:var(--bg-card2);color:var(--text);border:1px solid var(--border);border-radius:3px;padding:6px" placeholder="Нажми «Скопировать» или «Скачать»…"></textarea>
@@ -1000,8 +1002,8 @@
       </div>
       <div id="url-pool-rows"></div>
       <div style="display:flex;gap:8px;margin-top:10px;align-items:center;flex-wrap:wrap">
-        <button class="btn-sm" onclick="urlPoolAddRow()" data-i18n="btn_add_url">＋ Добавить URL</button>
-        <button class="btn-sm" onclick="urlPoolSave(this)" data-i18n="btn_save_pool">💾 Сохранить пул</button>
+        <button type="button" class="btn-sm btn btn-outline-secondary" onclick="urlPoolAddRow()" data-i18n="btn_add_url">＋ Добавить URL</button>
+        <button type="button" class="btn-sm btn btn-outline-secondary" onclick="urlPoolSave(this)" data-i18n="btn_save_pool">💾 Сохранить пул</button>
         <span id="url-pool-st" style="font-size:11px;color:var(--dim)"></span>
       </div>
 
@@ -1010,7 +1012,7 @@
         <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;flex-wrap:wrap">
           <div style="font-size:13px;font-weight:600">✨ Подсказки по резюме</div>
           <select id="suggest-acc-sel" class="apply-input" style="font-size:11px;padding:3px 6px"></select>
-          <button class="btn-sm" onclick="suggestUrls(this)">🔍 Подобрать</button>
+          <button type="button" class="btn-sm btn btn-outline-secondary" onclick="suggestUrls(this)">🔍 Подобрать</button>
           <span id="suggest-status" style="font-size:11px;color:var(--dim)"></span>
         </div>
         <div style="font-size:10px;color:var(--dim);margin-bottom:8px">
@@ -1033,8 +1035,8 @@
       </div>
       <div class="q-templates" id="lt-templates-list"></div>
       <div class="q-btn-row">
-        <button class="q-btn" onclick="ltAddTemplate()" data-i18n="btn_add_template">＋ Добавить шаблон</button>
-        <button class="q-btn-save" onclick="ltSave()" data-i18n="btn_save_templates">💾 Сохранить шаблоны</button>
+        <button type="button" class="q-btn btn btn-sm btn-outline-secondary" onclick="ltAddTemplate()" data-i18n="btn_add_template">＋ Добавить шаблон</button>
+        <button type="button" class="q-btn-save btn btn-sm btn-outline-secondary" onclick="ltSave()" data-i18n="btn_save_templates">💾 Сохранить шаблоны</button>
       </div>
       <div class="q-status" id="lt-status"></div>
       </div>
@@ -1052,10 +1054,10 @@
       <div style="margin-bottom:14px;padding:10px 12px;background:var(--bg-card);border:1px solid var(--border);border-radius:6px">
         <div style="font-size:12px;font-weight:600;margin-bottom:8px;color:var(--cyan)">🚀 Загрузить готовые пресеты</div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px">
-          <button class="btn-sm" style="color:var(--green);border-color:var(--green)" onclick="qLoadPreset('universal')">🌐 Универсальный</button>
-          <button class="btn-sm" onclick="qLoadPreset('sales')">💼 Продажи / КЦ</button>
-          <button class="btn-sm" onclick="qLoadPreset('office')">🏢 Офис / Администратор</button>
-          <button class="btn-sm" onclick="qLoadPreset('remote')">🏠 Удалёнка / IT</button>
+          <button type="button" class="btn-sm btn btn-outline-secondary"  onclick="qLoadPreset('universal')">🌐 Универсальный</button>
+          <button type="button" class="btn-sm btn btn-outline-secondary" onclick="qLoadPreset('sales')">💼 Продажи / КЦ</button>
+          <button type="button" class="btn-sm btn btn-outline-secondary" onclick="qLoadPreset('office')">🏢 Офис / Администратор</button>
+          <button type="button" class="btn-sm btn btn-outline-secondary" onclick="qLoadPreset('remote')">🏠 Удалёнка / IT</button>
         </div>
         <div style="font-size:11px;color:var(--dim)">⚠️ Заменит текущие шаблоны. Отредактируй ответы под себя и нажми «Сохранить».</div>
       </div>
@@ -1066,8 +1068,8 @@
           placeholder="Готова рассказать подробнее на собеседовании." data-i18n-ph="q_default_ph"></textarea>
       </div>
       <div class="q-btn-row">
-        <button class="q-btn" onclick="qAddTemplate()" data-i18n="btn_add_template">＋ Добавить шаблон</button>
-        <button class="q-btn-save" onclick="qSave()" data-i18n="btn_save_templates">💾 Сохранить шаблоны</button>
+        <button type="button" class="q-btn btn btn-sm btn-outline-secondary" onclick="qAddTemplate()" data-i18n="btn_add_template">＋ Добавить шаблон</button>
+        <button type="button" class="q-btn-save btn btn-sm btn-outline-secondary" onclick="qSave()" data-i18n="btn_save_templates">💾 Сохранить шаблоны</button>
       </div>
       <div class="q-status" id="q-status"></div>
       </div>
@@ -1143,7 +1145,7 @@
         </div>
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
           <select id="llm-resume-acc-sel" class="apply-input" style="font-size:11px;padding:3px 6px"></select>
-          <button class="btn-sm" onclick="llmPreviewResume(this)">📄 Загрузить резюме</button>
+          <button type="button" class="btn-sm btn btn-outline-secondary" onclick="llmPreviewResume(this)">📄 Загрузить резюме</button>
           <span id="llm-resume-status" style="font-size:11px;color:var(--dim)"></span>
         </div>
         <pre id="llm-resume-preview" style="display:none;margin-top:8px;padding:10px;background:var(--bg);border:1px solid var(--border);border-radius:4px;font-size:11px;white-space:pre-wrap;max-height:220px;overflow-y:auto;color:var(--fg)"></pre>
@@ -1168,21 +1170,21 @@
             <input id="llm-quick-key" type="password" class="apply-input" placeholder="sk-proj-... / sk-... / gsk_... / AIza... / hf_..."
               style="flex:1;min-width:280px;font-family:monospace;font-size:12px;padding:6px 10px"
               onkeydown="if(event.key==='Enter'){event.preventDefault();llmQuickSetup(this);}">
-            <button class="btn-sm" style="background:var(--cyan);color:#000;border-color:var(--cyan);font-weight:600" onclick="llmQuickSetup(document.getElementById('llm-quick-key'))">📥 Сохранить и включить</button>
+            <button type="button" class="btn-sm btn btn-outline-secondary"  onclick="llmQuickSetup(document.getElementById('llm-quick-key'))">📥 Сохранить и включить</button>
           </div>
           <div id="llm-quick-status" style="font-size:11px;color:var(--dim);margin-top:6px"></div>
           <div style="font-size:10px;color:var(--dim);margin-top:4px">Бот сам определит провайдера (OpenAI / DeepSeek / Anthropic / Groq / Gemini / HuggingFace) по префиксу ключа и подставит base_url + типовую модель. Если хочешь другие настройки — раскрой профиль ниже вручную.</div>
         </div>
 
         <div id="llm-profiles-list" style="display:flex;flex-direction:column;gap:8px;margin-bottom:8px"></div>
-        <button class="btn-sm" onclick="llmProfileAdd()">＋ Добавить профиль вручную</button>
+        <button type="button" class="btn-sm btn btn-outline-secondary" onclick="llmProfileAdd()">＋ Добавить профиль вручную</button>
       </div>
       <div style="margin-bottom:8px">
         <div style="font-size:11px;color:var(--dim);margin-bottom:3px">Системный промпт</div>
         <textarea id="llm-system-prompt" class="apply-input" rows="4" style="font-size:11px"></textarea>
       </div>
       <div style="display:flex;gap:8px;align-items:center">
-        <button class="btn-sm" onclick="llmSave(this)">💾 Сохранить</button>
+        <button type="button" class="btn-sm btn btn-outline-secondary" onclick="llmSave(this)">💾 Сохранить</button>
         <span id="llm-status" style="font-size:11px;color:var(--dim)"></span>
       </div>
       </div>
@@ -1211,7 +1213,7 @@
       </div>
       <!-- Backup / Restore: один файл со всем (config + accounts + sessions + oauth) -->
       <div style="display:flex;gap:8px;margin-bottom:10px;align-items:center;flex-wrap:wrap">
-        <button class="btn-sm" style="color:var(--cyan);border-color:var(--cyan)" onclick="backupDownload(this)">📥 Скачать бэкап (всё)</button>
+        <button type="button" class="btn-sm btn btn-outline-secondary"  onclick="backupDownload(this)">📥 Скачать бэкап (всё)</button>
         <label class="btn-sm" style="color:var(--yellow);border-color:var(--yellow);cursor:pointer;display:inline-flex;align-items:center;padding:5px 10px">
           📤 Восстановить
           <input type="file" id="backup-file" accept="application/json,.json" style="display:none" onchange="backupRestore(this)">
@@ -1228,10 +1230,10 @@
           <textarea id="json-all-ta" class="apply-input" rows="22"
             style="font-family:monospace;font-size:11px;white-space:pre" spellcheck="false"></textarea>
           <div style="display:flex;gap:8px;margin-top:8px;align-items:center;flex-wrap:wrap">
-            <button class="btn-sm" onclick="jsonAllLoad(this)">↻ Обновить</button>
-            <button class="btn-sm" style="color:var(--green);border-color:var(--green)"
+            <button type="button" class="btn-sm btn btn-outline-secondary" onclick="jsonAllLoad(this)">↻ Обновить</button>
+            <button type="button" class="btn-sm btn btn-outline-secondary"
               onclick="jsonAllSave(this)">💾 Сохранить</button>
-            <button class="btn-sm" style="color:var(--red);border-color:var(--red)"
+            <button type="button" class="btn-sm btn btn-outline-danger"
               onclick="jsonAllWipe(this)">🗑 Очистить всё</button>
             <span id="json-all-st" style="font-size:11px;color:var(--dim)"></span>
           </div>
@@ -1243,7 +1245,8 @@
   </div>
 </div>
 
-<script src="/static/js/app.js?v=questionnaire-history-3"></script>
+<script src="/static/js/app.js?v=tabler-scopes-1"></script>
+<script src="/static/vendor/tabler/tabler.min.js?v=1.5.1"></script>
 <script src="/static/js/features/hedi.js?v=1"></script>
 <script src="/static/js/features/job_status.js?v=1"></script>
 <script src="/static/js/features/skills.js?v=1"></script>
@@ -1329,8 +1332,8 @@ async function wsRender() {
       `<span id="ws-badge-${acc.idx}" title="Статус WS-слушателя" style="font-size:10px;font-weight:600;padding:2px 8px;border:1px solid;border-radius:10px;${wsBadgeStyle(status)}">${esc(status)}</span>` +
       (extra.length ? `<span style="font-size:10px;color:var(--dim)" title="Событий всего / последнее событие">${extra.join(' · ')}</span>` : '') +
       `<span style="margin-left:auto;display:flex;gap:6px">` +
-        `<button class="btn-sm" style="${enabled ? 'background:var(--green);color:#000;border-color:var(--green)' : ''}" onclick="wsToggle(${acc.idx}, true, this)">▶ Вкл</button>` +
-        `<button class="btn-sm" style="${!enabled ? 'background:var(--red);color:#fff;border-color:var(--red)' : ''}" onclick="wsToggle(${acc.idx}, false, this)">⏹ Выкл</button>` +
+        `<button type="button" class="btn btn-sm btn-outline-success ${enabled ? 'active' : ''}" aria-pressed="${enabled}" onclick="wsToggle(${acc.idx}, true, this)">▶ Вкл</button>` +
+        `<button type="button" class="btn btn-sm btn-outline-danger ${!enabled ? 'active' : ''}" aria-pressed="${!enabled}" onclick="wsToggle(${acc.idx}, false, this)">⏹ Выкл</button>` +
       `</span>`;
     list.appendChild(div);
   });
@@ -1391,5 +1394,6 @@ document.addEventListener('DOMContentLoaded', () => {
 <script src="/static/js/features/feat6_autologin.js?v=1"></script>
 <script src="/static/js/features/feat7_mode.js?v=2"></script>
 <script src="/static/js/features/feat8_ws_toggle.js?v=1"></script>
+<script src="/static/js/tabler-upgrade.js?v=3"></script>
 </body>
 </html>
