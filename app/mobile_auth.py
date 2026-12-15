@@ -654,8 +654,21 @@ def upsert_browser_sessions(cookies: dict[str, str], me: dict, resumes: list[dic
                 "url_pages": {},
                 "device_identity": generate_device_identity(),
                 })
-        snapshot = list(sessions)
-    save_browser_sessions(snapshot, wait=True)
+        save_browser_sessions(sessions, wait=True)
+        if existing is not None:
+            idx = next(i for i, session in enumerate(sessions) if session is existing)
+            state = bot.temp_states.get(idx)
+            if state is not None:
+                with state._state_lock, state._cookies_lock:
+                    state.acc.update({
+                        "cookies": dict(existing["cookies"]),
+                        "mode": existing["mode"],
+                        "use_oauth": True,
+                        "user_id": user_id,
+                        "all_resumes": existing["all_resumes"],
+                    })
+                    state.use_oauth = True
+                    state.cookies_expired = False
     return 1
 
 

@@ -29,8 +29,10 @@ def run():
     return asyncio.run(routes.api_recheck_auth(0))
 
 
-def test_success_is_exact_local_recovery_after_safe_proof(auth_route):
+@pytest.mark.parametrize("mode", ["oauth", "mobile"])
+def test_success_is_exact_local_recovery_after_safe_proof(auth_route, mode):
     bot, state, verifier = auth_route
+    state.acc["mode"] = mode
     old_cookies = state.acc["cookies"].copy()
     response = run()
     assert response["ok"] and response["verified"] and not response["paused"]
@@ -107,7 +109,7 @@ def test_unexpected_local_commit_error_is_sanitized(auth_route):
     assert state.auth_check_started_at is None
 
 
-@pytest.mark.parametrize("change", ["manual", "global", "pending", "account", "cookies", "state", "revision"])
+@pytest.mark.parametrize("change", ["manual", "global", "pending", "account", "cookies", "state", "revision", "mode"])
 def test_stale_successful_proof_cannot_clear_new_controls(auth_route, change):
     bot, state, verifier = auth_route
     def verify(acc):
@@ -118,6 +120,7 @@ def test_stale_successful_proof_cannot_clear_new_controls(auth_route, change):
             elif change == "account": state.acc["user_id"] = "different-owner"
             elif change == "cookies": state.acc["cookies"] = {"changed": "synthetic"}
             elif change == "state": bot.account_states = []
+            elif change == "mode": state.acc["mode"] = "web"
             elif change == "revision": state._activity_control_revision += 1
         return {"verified": True}
     verifier.side_effect = verify

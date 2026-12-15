@@ -317,9 +317,11 @@ async def api_recheck_auth(idx: int):
         recovery_reason = state.paused_reason
         raw_network_recovery = getattr(state, "network_recovery", None)
         network_recovery = dict(raw_network_recovery) if isinstance(raw_network_recovery, dict) else {}
+        mode = str(state.acc.get("mode") or "").lower()
+        eligible_mode = mode == "oauth" or (mode == "mobile" and recovery_reason == "auth")
         if (not state.paused or recovery_reason not in ("auth", "network_error")
                 or (recovery_reason == "network_error" and not network_recovery)
-                or str(state.acc.get("mode") or "").lower() != "oauth"
+                or not eligible_mode
                 or getattr(state, "pending_apply", None)
                 or getattr(state, "pending_applies", None)
                 or state._deleted or state.hard_stopped or state.limit_exceeded
@@ -329,7 +331,8 @@ async def api_recheck_auth(idx: int):
                     "message": "Проверка доступна для OAuth-паузы входа или подтверждённого сетевого сбоя без других ограничений. Обновите карточку."}
         acc = {**state.acc, "cookies": dict(state.acc.get("cookies") or {})}
         expected_account = {"resume_hash": acc.get("resume_hash"),
-                            "user_id": acc.get("user_id"), "cookies": acc["cookies"].copy()}
+                            "user_id": acc.get("user_id"), "cookies": acc["cookies"].copy(),
+                            "mode": acc.get("mode")}
         expected_control = bot._limit_check_guard(state)
         state.auth_check_started_at = datetime.now(timezone.utc).isoformat()
 

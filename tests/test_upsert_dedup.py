@@ -34,3 +34,26 @@ def test_relogin_preserves_active_resume_and_device_identity(monkeypatch):
     assert len(saved[-1]) == 1
     assert saved[-1][0]["resume_hash"] == "r2"
     assert saved[-1][0]["device_identity"] == identity
+
+
+def test_relogin_syncs_active_worker_without_releasing_auth_pause(monkeypatch):
+    from app.state import AccountState
+
+    session = {"user_id": "u", "resume_hash": "r2", "mode": "web"}
+    state = AccountState({"name": "Test", "short": "T", "color": "yellow", "resume_hash": "r2", "mode": "web", "urls": []})
+    state.paused = True
+    state.paused_reason = "auth"
+    state.cookies_expired = True
+    monkeypatch.setattr(bot, "temp_sessions", [session])
+    monkeypatch.setattr(bot, "temp_states", {0: state})
+    monkeypatch.setattr("app.storage.save_browser_sessions", lambda value, **kw: None)
+
+    upsert_browser_sessions({"hhtoken": "test", "_xsrf": "test"}, {"id": "u"}, [{"id": "r2"}])
+
+    assert state.acc["mode"] == "mobile"
+    assert state.acc["user_id"] == "u"
+    assert state.acc["resume_hash"] == "r2"
+    assert state.acc["cookies"] == session["cookies"]
+    assert state.use_oauth and state.acc["use_oauth"]
+    assert not state.cookies_expired
+    assert state.paused and state.paused_reason == "auth"

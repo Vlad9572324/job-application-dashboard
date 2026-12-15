@@ -4976,8 +4976,9 @@ async function reconcileApplication(idx) {
 }
 
 function accountNeedsAuthCheck(acc) {
-  return acc.mode === 'oauth' && acc.paused === true
-    && ['auth', 'network_error'].includes(acc.paused_reason) && !hasUnknownApplication(acc);
+  const eligible = (acc.paused_reason === 'auth' && ['mobile', 'oauth'].includes(acc.mode))
+    || (acc.paused_reason === 'network_error' && acc.mode === 'oauth');
+  return eligible && acc.paused === true && !hasUnknownApplication(acc);
 }
 
 function authCheckSource(acc) {
