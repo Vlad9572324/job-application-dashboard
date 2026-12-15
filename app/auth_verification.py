@@ -78,6 +78,10 @@ def _verify_stored_web_cookies(session, acc, current):
             isinstance(stored.get(key), str) and stored[key]
             for key in ("hhtoken", "_xsrf")):
         return _failure("auth")
+    # Drop any temporary cookies set on the shared session during the OAuth
+    # bridge step so stored cookies are verified in isolation.
+    if hasattr(session, "cookies") and hasattr(session.cookies, "clear"):
+        session.cookies.clear()
     url = hh_base() + "/applicant/resumes"
     headers = {"User-Agent": webview_user_agent()}
     for _ in range(3):
@@ -90,7 +94,8 @@ def _verify_stored_web_cookies(session, acc, current):
         if status == 429:
             return _failure("rate_limit")
         if 300 <= status < 400:
-            loc = str((getattr(resp, "headers", None) or {}).get("Location") or "").strip()
+            hdrs = getattr(resp, "headers", None) or {}
+            loc = str(hdrs.get("Location") or hdrs.get("location") or "").strip()
             if not loc:
                 return _failure("unavailable")
             next_url = urljoin(url, loc)

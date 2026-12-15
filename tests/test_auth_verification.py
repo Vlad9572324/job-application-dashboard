@@ -260,14 +260,21 @@ def test_mobile_mode_verifies_stored_web_cookies_live(probe, monkeypatch):
     original = copy.deepcopy(acc)
     calls = []
 
+    def fake_bridge(token, me):
+        verification.HHMobileClient.call_args.kwargs["session"].cookies.set("hhtoken", "bridge-cookie")
+        return {"hhtoken": "new-synthetic-cookie", "_xsrf": "new-synthetic-csrf"}
+
+    client.create_browser_cookies.side_effect = fake_bridge
+
     def fake_get(self, url, **kwargs):
-        calls.append((url, kwargs.get("cookies")))
+        calls.append((url, kwargs.get("cookies"), dict(self.cookies)))
         return SimpleNamespace(status_code=200, headers={}, text="<html><body>Мои резюме</body></html>")
 
     monkeypatch.setattr(verification._VerificationSession, "get", fake_get)
     assert verify(acc) == {"verified": True}
     assert len(calls) == 1
     assert calls[0][1] == original["cookies"]
+    assert calls[0][2] == {}
     assert acc == original
 
 
