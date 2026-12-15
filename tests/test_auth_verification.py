@@ -251,3 +251,44 @@ def test_transport_partial_read_timeout_closed_and_not_published(transport):
             session.get("https://hh.ru/")
     response.close.assert_called_once()
     assert "_content" not in vars(response)
+
+def test_mobile_mode_verifies_stored_web_cookies_live(probe, monkeypatch):
+    acc, record, client, _ = probe
+    acc["mode"] = "mobile"
+    acc["cookies"] = {"hhtoken": "live-synthetic-cookie", "_xsrf": "live-synthetic-csrf"}
+    oauth._oauth_tokens[oauth._token_key(acc)] = record
+    original = copy.deepcopy(acc)
+    calls = []
+
+    def fake_get(self, url, **kwargs):
+        calls.append((url, kwargs.get("cookies")))
+        return SimpleNamespace(status_code=200, headers={}, text="<html><body>Мои резюме</body></html>")
+
+    monkeypatch.setattr(verification._VerificationSession, "get", fake_get)
+    assert verify(acc) == {"verified": True}
+    assert len(calls) == 1
+    assert calls[0][1] == original["cookies"]
+    assert acc == original
+
+
+@pytest.mark.parametrize("case", ["missing_csrf", "http_401", "login_redirect", "login_html"])
+def test_mobile_mode_rejects_expired_stored_cookies_even_when_oauth_is_valid(probe, monkeypatch, case):
+    acc, record, _, _ = probe
+    acc["mode"] = "mobile"
+    if case == "missing_csrf":
+        acc["cookies"] = {"hhtoken": "only-token"}
+    else:
+        acc["cookies"] = {"hhtoken": "expired-synthetic", "_xsrf": "expired-csrf"}
+    oauth._oauth_tokens[oauth._token_key(acc)] = record
+
+    def fake_get(self, url, **kwargs):
+        if case == "http_401":
+            return SimpleNamespace(status_code=401, headers={}, text="")
+        if case == "login_redirect":
+            return SimpleNamespace(status_code=302, headers={"Location": "/account/login?backurl=/applicant/resumes"}, text="")
+        return SimpleNamespace(status_code=200, headers={}, text='<html><form action="/account/login">Вход</form></html>')
+
+    monkeypatch.setattr(verification._VerificationSession, "get", fake_get)
+    result = verify(acc)
+    assert result["verified"] is False
+    assert result["reason"] == "auth"

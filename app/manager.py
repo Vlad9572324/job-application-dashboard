@@ -857,6 +857,7 @@ class BotManager:
             if not saved and recovery_reason == "network_error":
                 state._network_recovery_persistence_failed = True
             same_account = (all(state.acc.get(key) == expected_account[key] for key in account_keys)
+                and ("mode" not in expected_account or state.acc.get("mode") == expected_account["mode"])
                 and (recovery_reason != "network_error" or self._valid_network_record(state, old_network_recovery)))
             success = (saved and self._get_apply_state(idx) is state
                 and self._limit_check_guard(state) == recovered_control and same_account)

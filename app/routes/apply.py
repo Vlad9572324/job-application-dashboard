@@ -328,7 +328,7 @@ async def api_recheck_auth(idx: int):
                 or bot.paused or bot._stop_event.is_set()):
             return {"ok": False, "verified": False, "reason": "not_applicable",
                     "paused": bool(state.paused),
-                    "message": "Проверка доступна для OAuth-паузы входа или подтверждённого сетевого сбоя без других ограничений. Обновите карточку."}
+                    "message": "Проверка доступна для OAuth/mobile-паузы входа или подтверждённого сетевого сбоя без других ограничений. Обновите карточку."}
         acc = {**state.acc, "cookies": dict(state.acc.get("cookies") or {})}
         expected_account = {"resume_hash": acc.get("resume_hash"),
                             "user_id": acc.get("user_id"), "cookies": acc["cookies"].copy(),

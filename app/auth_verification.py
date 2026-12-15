@@ -4,14 +4,17 @@ The temporary browser cookies are discarded. No token refresh, account edits,
 application POSTs, external redirects, or proxy fallback are allowed here.
 """
 import time
-from urllib.parse import urlsplit
+from urllib.parse import urljoin, urlsplit
 
 import requests
 
 from app.apply_confirmation import _binding, _cached_token
+from app.config import hh_base
 from app.hh_http import PinnedEgressSession
+from app.logging_utils import _is_login_page
 from app.mobile_auth import HHMobileClient
 from app.mobile_questionnaire import classify_oauth_bridge_error
+from app.user_agent import webview_user_agent
 
 
 _MESSAGES = {
@@ -68,6 +71,48 @@ class _VerificationSession(PinnedEgressSession):
             response.close()
 
 
+def _verify_stored_web_cookies(session, acc, current):
+    """Confirm stored web cookies used by mobile fallback/questionnaires are live."""
+    stored = acc.get("cookies")
+    if not isinstance(stored, dict) or not all(
+            isinstance(stored.get(key), str) and stored[key]
+            for key in ("hhtoken", "_xsrf")):
+        return _failure("auth")
+    url = hh_base() + "/applicant/resumes"
+    headers = {"User-Agent": webview_user_agent()}
+    for _ in range(3):
+        resp = session.get(url, cookies=stored, headers=headers)
+        if not current():
+            return _failure("stale")
+        status = getattr(resp, "status_code", 0)
+        if status in (401, 403):
+            return _failure("auth")
+        if status == 429:
+            return _failure("rate_limit")
+        if 300 <= status < 400:
+            loc = str((getattr(resp, "headers", None) or {}).get("Location") or "").strip()
+            if not loc:
+                return _failure("unavailable")
+            next_url = urljoin(url, loc)
+            path = (urlsplit(next_url).path or "").lower()
+            if "/account/login" in path or path.rstrip("/").endswith("/login"):
+                return _failure("auth")
+            if "captcha" in next_url.lower() or "ddos" in next_url.lower():
+                return _failure("challenge")
+            url = next_url
+            continue
+        if status == 200:
+            body = getattr(resp, "text", "") or ""
+            if _is_login_page(body):
+                return _failure("auth")
+            lower = body.lower()
+            if "captcha_key" in lower or "captchasid" in lower or "ddos-guard" in lower:
+                return _failure("challenge")
+            return None
+        return _failure("unavailable")
+    return _failure("unavailable")
+
+
 def verify_oauth_and_web_access(acc):
     """Return safe proof only after exact owner and fresh web cookies verified."""
     try:
@@ -96,6 +141,10 @@ def verify_oauth_and_web_access(acc):
                     isinstance(cookies.get(key), str) and cookies[key]
                     for key in ("hhtoken", "_xsrf")):
                 return _failure("unavailable")
+            if str(acc.get("mode") or "").strip().lower() == "mobile":
+                stored_fail = _verify_stored_web_cookies(session, acc, current)
+                if stored_fail is not None:
+                    return stored_fail
         return {"verified": True}
     except Exception as exc:
         result, info = classify_oauth_bridge_error(exc)

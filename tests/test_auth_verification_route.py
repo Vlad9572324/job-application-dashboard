@@ -186,3 +186,19 @@ def test_persistence_failure_reports_failure_and_remains_paused(auth_route):
     assert not response["ok"] and state.paused and state.paused_reason == "auth"
     assert "private-test-key" not in str(response)
     assert state.auth_check_started_at is None and not bot._can_mutate(state)
+
+def test_mode_change_during_pause_persistence_rolls_back_recovery(auth_route):
+    bot, state, verifier = auth_route
+    state.acc["mode"] = "mobile"
+
+    def save(**kwargs):
+        if state.acc["mode"] == "mobile":
+            with state._state_lock:
+                state.acc["mode"] = "web"
+
+    bot._persist_pauses.side_effect = save
+    response = run()
+    assert not response["ok"]
+    assert response["reason"] == "stale"
+    assert state.paused and state.paused_reason == "auth"
+    assert state.auth_check_started_at is None

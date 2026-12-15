@@ -607,68 +607,87 @@ def upsert_browser_sessions(cookies: dict[str, str], me: dict, resumes: list[dic
     all_resumes = [{"hash": str(r.get("id")).strip(), "title": r.get("title", "")}
                    for r in resumes if isinstance(r, dict) and str(r.get("id") or "").strip()]
     hashes = {r["hash"] for r in all_resumes}
-    # Источник истины — актуальный runtime-list, а не потенциально устаревший
-    # disk snapshot. Тот же lock используют activate/delete session flows.
-    with bot._activate_lock:
-        sessions = bot.temp_sessions
-        existing = next((s for s in sessions if isinstance(s, dict) and user_id and str(s.get("user_id") or "") == user_id), None)
-        if existing is None:
-            existing = next((s for s in sessions if isinstance(s, dict) and hashes & {
-                str(r.get("hash") or "") for r in (s.get("all_resumes") or []) if isinstance(r, dict)
-            }), None)
-        if existing is not None:
-            active = str(existing.get("resume_hash") or "")
-            known = {r["hash"]: r for r in all_resumes}
-            for old in existing.get("all_resumes") or []:
-                if isinstance(old, dict) and str(old.get("hash") or "") not in known:
-                    known[str(old.get("hash"))] = old
-            existing.update({"user_id": user_id, "cookies": dict(cookies), "all_resumes": list(known.values()),
-                             "use_oauth": True, "mode": "mobile"})
-            # The running worker holds its own acc dict built at activation.
-            live_idx = next((i for i, s in enumerate(sessions) if s is existing), None)
-            live = bot.temp_states.get(live_idx) if live_idx is not None else None
-            if live is not None:
-                with live._state_lock:
-                    live.acc["cookies"] = dict(cookies)
-                    live.acc["user_id"] = user_id
-            if not isinstance(existing.get("device_identity"), dict):
-                existing["device_identity"] = generate_device_identity()
-            if not active:
-                existing["resume_hash"] = all_resumes[0]["hash"] if all_resumes else ""
-        else:
-            sessions.append({
-                "user_id": user_id,
-                "name": display_name or "HH Mobile",
-                "short": first_name or "HH",
-                "color": "cyan",
-                "cookies": dict(cookies),
-                "resume_hash": all_resumes[0]["hash"] if all_resumes else "",
-                "enabled": True,
-                "bot_active": False,
-                "paused": False,
-                "all_resumes": all_resumes,
-                "degraded_fallback_enabled": False,
-                "use_oauth": True,
-                "mode": "mobile",  # mobile OTP flow → mobile-clients (Hedi, hh_recommendations и т.д.)
-                "urls": [],
-                "url_pages": {},
-                "device_identity": generate_device_identity(),
-                })
-        save_browser_sessions(sessions, wait=True)
-        if existing is not None:
-            idx = next(i for i, session in enumerate(sessions) if session is existing)
-            state = bot.temp_states.get(idx)
-            if state is not None:
-                with state._state_lock, state._cookies_lock:
-                    state.acc.update({
-                        "cookies": dict(existing["cookies"]),
-                        "mode": existing["mode"],
-                        "use_oauth": True,
-                        "user_id": user_id,
-                        "all_resumes": existing["all_resumes"],
-                    })
-                    state.use_oauth = True
-                    state.cookies_expired = False
+    import copy
+    # Serialize full upsert commits (session update -> disk persist -> worker sync)
+    # without holding bot._activate_lock across disk I/O or per-account _cookies_lock
+    # (which _ensure_chatik_cookies can hold across a 10s HTTP call).
+    persist_lock = bot.__dict__.setdefault("_sessions_persist_lock", threading.Lock())
+    with persist_lock:
+        live_idx = None
+        live_state = None
+        prev_existing = None
+        appended_entry = None
+        sync_payload = None
+        # Источник истины — актуальный runtime-list, а не потенциально устаревший
+        # disk snapshot. Тот же lock используют activate/delete session flows.
+        with bot._activate_lock:
+            sessions = bot.temp_sessions
+            existing = next((s for s in sessions if isinstance(s, dict) and user_id and str(s.get("user_id") or "") == user_id), None)
+            if existing is None:
+                existing = next((s for s in sessions if isinstance(s, dict) and hashes & {
+                    str(r.get("hash") or "") for r in (s.get("all_resumes") or []) if isinstance(r, dict)
+                }), None)
+            if existing is not None:
+                prev_existing = copy.deepcopy(existing)
+                active = str(existing.get("resume_hash") or "")
+                known = {r["hash"]: r for r in all_resumes}
+                for old in existing.get("all_resumes") or []:
+                    if isinstance(old, dict) and str(old.get("hash") or "") not in known:
+                        known[str(old.get("hash"))] = old
+                existing.update({"user_id": user_id, "cookies": dict(cookies), "all_resumes": list(known.values()),
+                                 "use_oauth": True, "mode": "mobile"})
+                if not isinstance(existing.get("device_identity"), dict):
+                    existing["device_identity"] = generate_device_identity()
+                if not active:
+                    existing["resume_hash"] = all_resumes[0]["hash"] if all_resumes else ""
+                live_idx = next((i for i, s in enumerate(sessions) if s is existing), None)
+                live_state = bot.temp_states.get(live_idx) if live_idx is not None else None
+                sync_payload = {
+                    "cookies": dict(existing["cookies"]),
+                    "mode": existing["mode"],
+                    "use_oauth": True,
+                    "user_id": user_id,
+                    "all_resumes": copy.deepcopy(existing["all_resumes"]),
+                }
+            else:
+                appended_entry = {
+                    "user_id": user_id,
+                    "name": display_name or "HH Mobile",
+                    "short": first_name or "HH",
+                    "color": "cyan",
+                    "cookies": dict(cookies),
+                    "resume_hash": all_resumes[0]["hash"] if all_resumes else "",
+                    "enabled": True,
+                    "bot_active": False,
+                    "paused": False,
+                    "all_resumes": all_resumes,
+                    "degraded_fallback_enabled": False,
+                    "use_oauth": True,
+                    "mode": "mobile",  # mobile OTP flow → mobile-clients (Hedi, hh_recommendations и т.д.)
+                    "urls": [],
+                    "url_pages": {},
+                    "device_identity": generate_device_identity(),
+                }
+                sessions.append(appended_entry)
+            snapshot = copy.deepcopy(sessions)
+        try:
+            save_browser_sessions(snapshot, wait=True)
+        except Exception:
+            with bot._activate_lock:
+                if existing is not None and prev_existing is not None:
+                    existing.clear()
+                    existing.update(prev_existing)
+                elif appended_entry is not None and appended_entry in bot.temp_sessions:
+                    bot.temp_sessions.remove(appended_entry)
+            raise
+        if live_state is not None and sync_payload is not None:
+            # Acquire _cookies_lock outside _state_lock so waiting on a slow
+            # _ensure_chatik_cookies HTTP call never freezes state snapshots.
+            with live_state._cookies_lock, live_state._state_lock:
+                if not getattr(live_state, "_deleted", False) and bot.temp_states.get(live_idx) is live_state:
+                    live_state.acc.update(sync_payload)
+                    live_state.use_oauth = True
+                    live_state.cookies_expired = False
     return 1
 
 
